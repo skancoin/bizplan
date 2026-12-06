@@ -156,7 +156,23 @@ function AP_TRACK_COLS() {
 }
 const AP_TRACK = ['담당자', '담당자 이메일', '연락처', '참여자', '시작일', '종료일', '상태', '예산/비용'];
 const AP_PRIVATE = ['담당자 이메일', '연락처']; // 개인정보: 배포용 HTML에 싣지 않는다 (renderActionFishbone)
-const AP_TRACK_REQUIRED =['담당자', '담당자 이메일', '연락처', '종료일', '상태'];
+const AP_TRACK_REQUIRED = ['담당자', '담당자 이메일', '연락처', '종료일', '상태'];
+// 형식 검사: 화면에서 저장할 때(readTrack)와 엑셀을 직접 고쳤을 때(parseActionPlan) 같은 규칙을 쓴다
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RE_PHONE = /^01[016789]-\d{3,4}-\d{4}$/;
+// 2027-03-01 꼴이고 실제 있는 날짜인지 (2027-02-31 같은 날짜는 거절)
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+// 엑셀 "상태" 칸에 드롭다운 목록을 건다 (엑셀에서 직접 고를 수 있게). 이미 걸려 있으면 그대로 둔다
+const AP_VALIDATION_ROWS = 500;
+function ensureStatusList(ws, col) {
+  if (!col || ws.getCell(2, col).dataValidation) return;
+  for (let r = 2; r <= AP_VALIDATION_ROWS; r++) {
+    ws.getCell(r, col).dataValidation = {
+      type: 'list', allowBlank: true, formulae: [`"${AP_STATUS.join(',')}"`],
+      showErrorMessage: true, errorTitle: '상태', error: `${AP_STATUS.join(' · ')} 중에서 골라 주세요.`,
+    };
+  }
+}
 // 엑셀 1행에 진행 관리 머리글이 없으면 끝에 붙인다 (예전 파일). 예전 머리글 "예산"은 "예산/비용"으로 바꾼다. 머리글 → 칸 번호를 돌려준다
 function ensureTrackCols(ws) {
   const heads = {};
@@ -179,6 +195,7 @@ function ensureTrackCols(ws) {
     ws.getColumn(next).width = c.width;
     heads[c.header] = next++;
   }
+  ensureStatusList(ws, heads['상태']);
   return heads;
 }
 // 진행 관리 값 검사 (화면에서 받은 값). 필수 칸이 비면 거절
@@ -187,12 +204,12 @@ function readTrack(input) {
   const missing = AP_TRACK_REQUIRED.filter((k) => !t[k]);
   if (missing.length) throw new Error(`${missing.join(', ')}을(를) 적어 주세요 (필수).`);
   if (t['담당자'].length > 30) throw new Error('담당자는 30자까지 적어 주세요.');
-  if (t['담당자 이메일'].length > 60 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t['담당자 이메일'])) throw new Error('담당자 이메일을 name@example.com처럼 적어 주세요.');
-  if (!/^01[016789]-\d{3,4}-\d{4}$/.test(t['연락처'])) throw new Error('연락처는 010-1234-5678처럼 적어 주세요.');
+  if (t['담당자 이메일'].length > 60 || !RE_EMAIL.test(t['담당자 이메일'])) throw new Error('담당자 이메일을 name@example.com처럼 적어 주세요.');
+  if (!RE_PHONE.test(t['연락처'])) throw new Error('연락처는 010-1234-5678처럼 적어 주세요.');
   if (t['참여자'].length > 60) throw new Error('참여자는 60자까지 적어 주세요.');
   if (t['예산/비용'].length > 30) throw new Error('예산/비용은 30자까지 적어 주세요.');
   for (const k of ['시작일', '종료일']) {
-    if (t[k] && !(/^\d{4}-\d{2}-\d{2}$/.test(t[k]) && !Number.isNaN(Date.parse(t[k])))) throw new Error(`${k}은 2027-03-01처럼 적어 주세요.`);
+    if (t[k] && !isDay(t[k])) throw new Error(`${k}은 2027-03-01처럼 적어 주세요.`);
   }
   if (t['시작일'] && t['종료일'] && t['시작일'] > t['종료일']) throw new Error('종료일이 시작일보다 앞입니다.');
   if (!AP_STATUS.includes(t['상태'])) throw new Error(`상태는 ${AP_STATUS.join(' · ')} 중에서 골라 주세요.`);
@@ -209,6 +226,7 @@ export function parseActionPlan(wb, label, events) {
   const rows = readSheet(wb, ws.name, [col, pcol, '중분류'], label);
   const titles = new Set(events.map((e) => e.title));
   const errors = [];
+  const warnings = [];
   // Key Initiative 이름 → { cats: Map(`${Phase}|${중분류기호}` → {stage, side, code, no, name, subs: [...]}), goals: [Phase별 Milestone] }
   const plans = new Map();
   for (const r of rows) {
@@ -238,10 +256,23 @@ export function parseActionPlan(wb, label, events) {
     if (s) {
       const sub = { code: `${code}-${Number(s[3])}`, no: Number(s[3]), name: s[4].trim(), desc: r['설명'] ?? '', text: r['내용'] ?? '' };
       sub.track = Object.fromEntries(AP_TRACK.map((k) => [k, dayText(r[k] ?? (k === '예산/비용' ? r['예산'] : '') ?? '')]).filter(([, v]) => v));
+      // 엑셀을 직접 고쳤을 때도 화면에서 저장할 때와 같은 규칙으로 검사한다 (틀린 값은 줄 번호와 함께 빌드를 멈춤)
+      const t = sub.track;
+      const at = `${where} (${sub.code} ${sub.name})`;
+      if (cat.subs.some((x) => x.code === sub.code)) { errors.push(`${at}: 같은 Phase·중분류에 ${sub.code}가 두 번 있습니다.`); continue; }
+      if (t['상태'] && !AP_STATUS.includes(t['상태'])) errors.push(`${at}: 상태 "${t['상태']}"은(는) ${AP_STATUS.join(' · ')} 중 하나여야 합니다.`);
+      if (t['담당자 이메일'] && !RE_EMAIL.test(t['담당자 이메일'])) errors.push(`${at}: 담당자 이메일 "${t['담당자 이메일']}"이(가) name@example.com 꼴이 아닙니다.`);
+      if (t['연락처'] && !RE_PHONE.test(t['연락처'])) errors.push(`${at}: 연락처 "${t['연락처']}"이(가) 010-1234-5678 꼴이 아닙니다.`);
+      for (const k of ['시작일', '종료일']) if (t[k] && !isDay(t[k])) errors.push(`${at}: ${k} "${t[k]}"은(는) 2027-03-01 꼴의 실제 날짜여야 합니다.`);
+      if (t['시작일'] && t['종료일'] && isDay(t['시작일']) && isDay(t['종료일']) && t['시작일'] > t['종료일']) errors.push(`${at}: 종료일이 시작일보다 앞입니다.`);
+      // 진행 관리를 적기 시작한 소분류의 필수 칸이 비어 있으면 알림만 (빌드는 멈추지 않음: 예전에 적은 줄이 있어도 사이트는 보여야 하므로)
+      const lack = AP_TRACK_REQUIRED.filter((k) => Object.keys(t).length && !t[k]);
+      if (lack.length) warnings.push(`${at}: 필수 항목이 비어 있습니다 — ${lack.join(', ')}`);
       cat.subs.push(sub);
     }
   }
   if (errors.length) throw new Error('엑셀 내용에 문제가 있습니다.\n  - ' + errors.join('\n  - '));
+  plans.warnings = warnings;
   return plans;
 }
 
@@ -361,6 +392,7 @@ export async function deleteActionPlanPhase(pageId, input = {}) {
   const last = Math.max(...phases);
   if (phase !== last) throw new Error(`가장 마지막 Phase(#${phaseNo(last)})만 지울 수 있습니다.`);
   for (const r of remove.reverse()) ws.spliceRows(r, 1);
+  purgeLog(wb, initiative, phase); // 지운 Phase의 변경 기록도 함께 (같은 번호로 다시 만들었을 때 옛 기록이 따라붙지 않게)
   const mp = new ExcelJS.Workbook();
   await mp.xlsx.readFile(path.join(MASTER_DIR, `${pageId}.xlsx`));
   const { events } = parseMasterPlan(mp, `master-plan/${pageId}.xlsx`, start, end);
@@ -649,6 +681,7 @@ export async function editMasterPlan(pageId, input = {}) {
     ws.eachRow((row, r) => { if (r > 1 && cellText(row.getCell(ci).value) === title) rows.push(r); });
     for (const r of rows.reverse()) ws.spliceRows(r, 1);
     apRemoved = rows.length;
+    purgeLog(ap, title); // 그 Key Initiative의 변경 기록도 함께
     if (apRemoved) message += ` (Action Plan ${apRemoved}줄도 함께 지움)`;
     else ap = null;
   }
@@ -717,6 +750,18 @@ function addLog(wb, { initiative, phase, code, action, detail, role }) {
     AP_LOG_COLS.forEach((c, i) => (ws.getColumn(i + 1).width = c.width));
   }
   ws.addRow([nowText(), initiative, phase, code, action, detail, role === 'admin' ? '관리자' : '일반']);
+}
+// 변경 기록에서 한 Key Initiative(phase를 주면 그 Phase만)의 줄을 지운다
+function purgeLog(wb, initiative, phase = null) {
+  const ws = wb.getWorksheet(AP_LOG_SHEET);
+  if (!ws) return 0;
+  const rows = [];
+  ws.eachRow((row, r) => {
+    if (r === 1 || cellText(row.getCell(2).value) !== initiative) return;
+    if (phase === null || Number(cellText(row.getCell(3).value)) === phase) rows.push(r);
+  });
+  for (const r of rows.reverse()) ws.spliceRows(r, 1);
+  return rows.length;
 }
 const short = (v) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); return t ? (t.length > 40 ? t.slice(0, 40) + '…' : t) : '(빈칸)'; };
 
@@ -1001,6 +1046,7 @@ async function renderBizplan(wb, info, label, ctx) {
     const ap = new ExcelJS.Workbook();
     await ap.xlsx.readFile(apFile);
     plans = parseActionPlan(ap, `action-plan/${pageId}.xlsx`, events);
+    for (const w of plans.warnings ?? []) console.warn(`⚠ ${w}`);
   }
   // ① 연도 폭: Key Initiative가 많은 해일수록 넓게 (가로로 길어지면 옆으로 밀어서 본다)
   const years = end - start + 1;
