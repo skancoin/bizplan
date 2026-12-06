@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{pageTitle}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/menu.js" defer></script>
+</head>
+<body>
+  <!-- 휴대폰: 위쪽 바 (로고 + 메뉴 버튼) -->
+  <header class="topbar">
+    <a href="index.html" class="topbar-logo"><img src="assets/images/lordin-logo.png" alt="LORDIN"></a>
+    <button class="menu-button" type="button" aria-label="메뉴 열기" aria-controls="sidebar" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a href="index.html" class="sidebar-logo"><img src="assets/images/lordin-logo.png" alt="LORDIN"></a>
+      {{siteTitleBlock}}
+      <nav class="nav" aria-label="사업계획 메뉴">
+          {{nav}}
+      </nav>
+      <!-- 권한: 일반 / 관리자 (엑셀을 고치는 관리자 기능은 로컬 개발 서버에서만. 공개용 화면에는 보이지 않음) -->
+      <div class="mode-switch" role="group" aria-label="권한">
+        <span class="mode-switch-label">권한</span>
+        <div class="mode-switch-buttons">
+          <button type="button" data-mode="user" aria-pressed="true">일반</button>
+          <button type="button" data-mode="admin" aria-pressed="false">관리자</button>
+        </div>
+      </div>
+    </aside>
+    <div class="backdrop" hidden></div>
+
+    <main class="content">
+{{content}}
+    </main>
+  </div>
+</body>
+</html>

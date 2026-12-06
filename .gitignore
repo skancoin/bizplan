@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# 엑셀이 파일을 열어 둘 때 만드는 임시 파일
+~$*
+data/backups/

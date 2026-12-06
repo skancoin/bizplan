@@ -1,0 +1,934 @@
+/* LORDIN 사업계획 — 평평한 디자인, Noto Sans KR, 반응형
+   PC: 1024px 이상 / 태블릿: 768~1023px / 휴대폰: 767px 이하 */
+
+:root {
+  --navy: #1f3864;
+  --text: #2a2f38;
+  --muted: #6a7280;
+  --line: #e3e7ee;
+  --page: #f5f7fa;
+  --hover: #f3f5f8;
+  --active: #e8eef8;
+  --sidebar-w: 240px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Noto Sans KR', 'Noto Sans', 'Malgun Gothic', sans-serif;
+  color: var(--text);
+  background: var(--page);
+  line-height: 1.6;
+}
+
+img { max-width: 100%; }
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* 왼쪽 프레임 */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar-logo img { display: block; height: 24px; width: auto; margin: 0 4px 24px; }
+.site-title {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy);
+  text-decoration: none;
+  margin: 0 4px 18px;
+}
+.nav { display: flex; flex-direction: column; gap: 4px; }
+/* 메뉴 맨 아래: 권한 전환 (일반 / 관리자). 로컬 개발 서버에서만 보인다 */
+.mode-switch {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 14px 4px 0;
+  border-top: 1px solid var(--line);
+}
+.is-local-edit .mode-switch { display: flex; }
+.mode-switch-label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.mode-switch-buttons { display: inline-flex; border: 1px solid #c9d3e3; border-radius: 6px; overflow: hidden; }
+.mode-switch button {
+  padding: 5px 12px;
+  border: 0;
+  background: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mode-switch button + button { border-left: 1px solid #c9d3e3; }
+.mode-switch button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.mode-switch button:focus-visible { outline: 2px solid #3b5fa8; outline-offset: -2px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--hover); }
+.nav-item[aria-current="page"] { background: var(--active); color: var(--navy); font-weight: 700; }
+/* 맨 위 단계 메뉴(Vision 2036, Framework)와 그룹 제목(Biz Plan)은 굵게, 하위 메뉴는 보통 */
+.nav-item:not(.nav-subitem), .nav-group-label { font-weight: 700; }
+/* 메뉴 구분선: site.xlsx "메뉴" 시트에서 메뉴이름을 --- 로 적은 줄 */
+.nav-divider { width: 100%; margin: 8px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* 하위 메뉴를 묶는 그룹 제목 (예: Biz Plan) — 누르는 기능 없음, 하위 메뉴는 항상 보임 */
+.nav-group-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 15px;
+  color: var(--text);
+}
+.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px; }
+.nav-subitem {
+  padding-left: 28px;
+  font-size: 14px;
+  min-height: 40px;
+  position: relative;
+}
+.nav-subitem::before {
+  content: "";
+  position: absolute;
+  left: 16px; top: 50%;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #b7c3d6;
+}
+.nav-subitem[aria-current="page"]::before { background: var(--navy); }
+
+/* 오른쪽 본문 (지금은 비어 있음) */
+.content { padding: 48px 56px; min-width: 0; }
+
+/* 아직 내용이 없는 페이지: 가운데 "Coming Soon" 그림 */
+.coming-soon {
+  min-height: calc(100vh - 96px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.coming-soon img { width: min(420px, 100%); height: auto; }
+
+/* ───── 페이지 공통 머리 ───── */
+.page-head { margin-bottom: 40px; }
+.page-eyebrow {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #3b5fa8;
+}
+.page-title { margin: 0; font-size: 34px; font-weight: 800; line-height: 1.25; color: var(--navy); }
+.page-lead { margin: 10px 0 0; font-size: 17px; color: var(--muted); }
+.section-title { margin: 0 0 18px; font-size: 20px; font-weight: 700; color: var(--navy); }
+
+/* ───── 비전(vision) 유형: Overview ───── */
+/* 단계 색: 피라미드처럼 첫 단계는 밝게, 마지막 단계는 진하게 */
+.stage-tone-1 { --tone: #7f93dc; --tone-text: #1f3864; }
+.stage-tone-2 { --tone: #3a55b4; --tone-text: #ffffff; }
+.stage-tone-3 { --tone: #172150; --tone-text: #ffffff; }
+
+.vision { max-width: 1120px; }
+/* PC: 피라미드와 단계 목록을 왼쪽으로 붙인다. 피라미드 왼쪽 아래 꼭짓점 = 제목 시작점,
+   단계 목록은 피라미드 바로 오른쪽(72px 띄움). 피라미드는 최대 544px(단계 목록 높이와 비슷), 좁으면 줄어듦 */
+.vision-main {
+  display: grid;
+  grid-template-columns: minmax(0, 544px) minmax(340px, 380px);
+  justify-content: start;
+  gap: 72px;
+  align-items: center;
+}
+.vision-figure { margin: 0; }
+.vision-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-left: -0.83%; /* 그림 왼쪽의 투명한 여백(841px 중 7px)만큼 당겨 꼭짓점을 제목 시작점에 맞춤 */
+}
+
+.vision-stages { list-style: none; margin: 0; padding: 0; }
+.vision-stage { padding: 18px 0; border-top: 1px solid var(--line); }
+.vision-stage:last-child { border-bottom: 1px solid var(--line); }
+.vision-stage-head { display: flex; align-items: center; gap: 12px; }
+.vision-stage-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tone);
+  color: var(--tone-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.vision-stage-period { font-size: 22px; font-weight: 800; color: var(--navy); letter-spacing: -.01em; }
+.vision-stage-name { margin: 8px 0 4px; font-size: 20px; font-weight: 700; color: var(--text); }
+.vision-stage-desc { margin: 0; font-size: 15px; color: var(--muted); }
+
+/* 비전 아래에 두는 준비 중 영역 (예: Dashboard) */
+.pending-area { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+.pending-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 32px 16px;
+  background: #fff;
+  border: 1px dashed #c9d3e3;
+  border-radius: 12px;
+}
+.pending-box img { width: min(320px, 100%); height: auto; }
+
+/* 첫 화면: 영역(Dashboard, Vision, Overview …)을 위아래로 쌓고 사이에 구분선 */
+.home-section + .home-section { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+
+/* 태블릿: 그림과 단계를 위아래로 */
+@media (max-width: 1023px) {
+  /* 태블릿·휴대폰: 그림을 위, 단계를 아래로. 그림은 원래 비율대로 */
+  .vision-main { grid-template-columns: 1fr; gap: 32px; }
+  .vision-figure img { max-width: 420px; margin: 0 auto; }
+}
+
+/* ───── 사업계획(bizplan) 유형: 위 = 10년 타임라인(피시본), 아래 = 세부계획 ───── */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* 두 영역(타임라인 / 세부계획)을 각각 독립된 판으로 나눈다 */
+.bp-section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.bp-section + .bp-section { margin-top: 32px; }
+.bp-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+  background: #f9fafc;
+  border-radius: 12px 12px 0 0;
+}
+.bp-section-title {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 4px solid var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--navy);
+}
+/* 관리자 권한일 때 Master Plan 머리 오른쪽: Key Initiative 더하기 (권한 전환은 왼쪽 메뉴 맨 아래) */
+.bp-admin { display: none; align-items: center; gap: 10px; margin-left: auto; }
+.is-admin .bp-admin { display: flex; }
+.bp-add-initiative:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+.bp-add-initiative {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid var(--navy);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+.bp-add-initiative:hover { background: var(--active); }
+.bp-admin-hint { display: none; margin: 0; padding: 8px 24px; border-bottom: 1px solid var(--line); background: #fff8e6; font-size: 12.5px; color: #7a5a00; }
+.is-admin .bp-admin-hint { display: block; }
+.bp-msg {
+  margin: 0;
+  padding: 10px 24px;
+  font-size: 13px;
+  white-space: pre-line;
+  border-bottom: 1px solid var(--line);
+}
+.bp-msg.is-ok { color: #1d6b3a; background: #eef8f1; }
+.bp-msg.is-error { color: #a12a2a; background: #fdf1f1; }
+
+/* 타임라인은 길게 펼치고, 판 안에서 옆으로 밀어서 본다 */
+.fishbone-wrap {
+  overflow-x: auto;
+  padding: 20px 24px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.fishbone-wrap:focus-visible { outline: 2px solid #3b5fa8; outline-offset: -2px; }
+.fishbone { position: relative; }
+.fishbone-lines { position: absolute; inset: 0; overflow: visible; }
+/* 백본: 굵은 띠 안에 연도를 글자로 */
+.fb-spine { fill: var(--navy); }
+.fb-head { fill: var(--navy); }
+.fb-sep { fill: #fff; stroke: var(--navy); stroke-width: 2.5; }
+.fb-sep.is-target { fill: #f8d3d0; } /* Goal이 걸린 원: 옅은 붉은색 */
+/* Goal 상자(페이지 엑셀 "Goal" 시트): 원 바로 위, 세로선으로 원과 이어짐 */
+.fb-target-line { stroke: #d93025; stroke-width: 1.5; }
+.fb-target {
+  position: absolute;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #d93025;
+  border-radius: 6px;
+  background: #fff;
+  white-space: nowrap;
+  font-size: 9.1px; /* 2026-12-06 사용자 지정: 13px에서 30% 줄임 */
+  font-weight: 700;
+  color: #a12a2a;
+}
+.fb-year {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: #fff;
+  pointer-events: none;
+}
+
+/* 가시: 글상자 오른쪽에서 백본으로 */
+.fb-bone { fill: none; stroke: #b7c3d6; stroke-width: 1.5; stroke-linejoin: miter; transition: stroke .15s; }
+.fb-bone.is-hover, .fb-bone.is-active { stroke: var(--navy); stroke-width: 2.5; }
+
+/* Key Initiative 글상자: 오른쪽 끝이 가시와 이어진다 (누르면 아래에 세부계획) */
+.fb-event {
+  position: absolute;
+  z-index: 1;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: 140px; /* = FB.BOX_W */
+  min-height: 80px; /* 2026-12-06 사용자 지정: 상자 높이 크게 (pages.mjs FB.LEVEL0·LEVEL_STEP·BOX_HALF와 맞춤) */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  padding: 8px 11px;
+  border: 1px solid #c9d3e3;
+  border-radius: 5px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px; /* 2026-12-06 사용자 지정: 11px → 14px */
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.fb-event:hover, .fb-event.is-hover { border-color: var(--navy); background: var(--active); }
+.fb-event:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+.fb-event[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+/* 글상자 맨 위 작은 머리말: "Key Initiative" */
+.fb-event-kind {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .02em;
+  color: #6b7590;
+}
+.fb-event[aria-pressed="true"] .fb-event-kind { color: #c9d3e3; }
+/* 진행 중인 Phase: "Phase #01 진행중" (앞에서부터 소분류가 모두 완료되지 않은 첫 Phase) */
+.fb-event-phase { display: block; margin-top: 5px; font-size: 11px; font-weight: 700; color: #ffe08a; white-space: nowrap; }
+/* Phase가 있는 Key Initiative = 활성 (진한 테두리), 없는 것 = 비활성 (점선·흐린 글자) */
+.fb-event.is-active { border-color: #2f5597; border-width: 1.5px; background: #2f5597; color: #fff; } /* 활성: 파란색 채움, 흰 글씨 (2026-12-06, 하늘색 → 옅은 파랑 → 파랑) */
+.fb-event.is-active .fb-event-kind { color: #d3ddf0; }
+.fb-event.is-active:hover, .fb-event.is-active.is-hover { background: #264a86; border-color: #264a86; }
+.fb-event.is-active[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); outline: 2px solid #9fb7e6; outline-offset: 1px; } /* 고른 상자: 남색 + 바깥 테두리 */
+/* 완료(모든 소분류 상태 = 완료): 노란 물음표 대신 원 안 연두색 체크 */
+.fb-event.is-active.is-done::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23f1f9e6' stroke='%237cb342' stroke-width='1.4'/%3E%3Cpath d='M4.6 8.3l2.2 2.2 4.6-4.8' fill='none' stroke='%237cb342' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* 활성(Action Plan에 Phase 있음): 상자 왼쪽 위에 원 안 노란색 물음표 (2026-12-06 사용자 지정, 연두색 체크에서 바꿈) */
+.fb-event.is-active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23fff6cc' stroke='%23f2b705' stroke-width='1.4'/%3E%3Cpath d='M5.9 6.1a2.15 2.15 0 1 1 3.1 1.9c-.65.33-1 .8-1 1.45v.35' fill='none' stroke='%23d99a00' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='11.75' r='.95' fill='%23d99a00'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  pointer-events: none;
+}
+.fb-event.is-inactive { border-style: dashed; background: #f6f7fa; color: #8a96ad; }
+.fb-event.is-inactive .fb-event-kind { color: #a7b0c2; }
+.fb-event.is-inactive:hover, .fb-event.is-inactive.is-hover { background: var(--active); color: var(--text); }
+.fb-event.is-inactive[aria-pressed="true"] { border-style: solid; background: var(--navy); color: #fff; }
+/* 관리자 모드: 끌어서 옮기기, 오른쪽 위 × 로 지우기, 연도 칸에 놓기 */
+.is-admin .fb-event { cursor: grab; }
+.fb-event.is-dragging { opacity: .45; }
+.fb-event.is-drop-before { border-left: 3px solid #d93025; } /* 놓으면 이 Key Initiative 앞으로 */
+.fb-event.is-drop-after { border-right: 3px solid #d93025; } /* 놓으면 이 Key Initiative 뒤로 */
+.fb-del {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e3b4b4;
+  border-radius: 50%;
+  background: #fff;
+  font: 600 13px/1 inherit;
+  color: #a12a2a;
+  cursor: pointer;
+}
+.is-admin .fb-del { display: flex; }
+.is-dragging-initiative .fb-del { display: none; }
+.fb-del:hover { background: #a12a2a; border-color: #a12a2a; color: #fff; }
+.fb-del:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+/* 관리자 모드: 상자 오른쪽 아래 설정 버튼 → 이름·연도 고치기 */
+.fb-set {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b7c3d6;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+}
+.is-admin .fb-set { display: flex; }
+.is-dragging-initiative .fb-set { display: none; }
+.fb-set:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.fb-set:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+.fb-year-zone { position: absolute; display: none; border-radius: 4px; }
+.is-dragging-initiative .fb-year-zone { display: block; border: 1px dashed rgba(255, 255, 255, .5); }
+.fb-year-zone.is-drop { background: rgba(217, 48, 37, .6); }
+
+/* 아래: 세부계획 */
+.plan-area { padding: 28px 32px 32px; }
+.plan-hint {
+  margin: 0;
+  padding: 36px 20px;
+  border: 1px dashed #c9d3e3;
+  border-radius: 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+.bp-plans { scroll-margin-top: 24px; }
+.plan-head { position: relative; margin-bottom: 20px; }
+/* 관리자 권한: Key Initiative 제목 오른쪽 "+ Phase" */
+.ap-add-phase {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--navy);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+.is-admin .ap-add-phase { display: inline-block; }
+.ap-add-phase:hover { background: var(--active); }
+.ap-add-phase:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+.ap-add-phase:disabled { opacity: .5; cursor: wait; }
+.plan-when { font-size: 13px; font-weight: 700; color: #3b5fa8; }
+.plan-title { margin: 2px 0 0; font-size: 22px; font-weight: 800; color: var(--navy); }
+.plan-summary { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+.plan-empty { margin: 0; color: var(--muted); }
+
+/* Action Plan 피시본: 위 Product (P) 영역 · 아래 Management (M) 영역, 백본은 Phase별 화살표 + 사이 Milestone 상자 */
+.ap-fish-wrap { overflow-x: auto; padding-bottom: 4px; }
+.ap-fish-wrap:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+.ap-fish {
+  --goal-half: 55px;   /* 목표 상자 폭(110px)의 절반 */
+  --spine-gap: 11px;
+  --goal-gap: 26px;    /* Milestone 상자와 화살표 사이 빈칸 (좌우) */   /* 화살표 위·아래 빈칸 (가시를 이만큼 더 내려 화살표에 닿게) */
+  display: grid;
+  /* 이름 칸 | Phase 칸 × Phase 수 | 마지막 Milestone 상자의 오른쪽 절반 자리 */
+  /* Phase 칸은 늘 480px (Phase가 적어도 판 끝까지 늘리지 않음) */
+  grid-template-columns: 132px repeat(var(--ap-stages), 480px) calc(var(--goal-half) + 16px);
+  grid-template-rows: auto 52px auto;
+  min-width: calc(132px + var(--ap-stages) * 480px + var(--goal-half) + 16px);
+}
+/* 위·아래 영역: 연한 바탕으로 Product (P) / Management (M) 구역을 나눈다 (이름 칸과 백본 줄에는 깔지 않음) */
+/* Phase마다 따로, Phase 화살표 길이만큼만 깐다 (Milestone 상자 위·아래는 바탕 없음) */
+.ap-zone { margin: 0 calc(var(--goal-half) + var(--goal-gap)); }
+.ap-zone.is-first { margin-left: 0; }
+.ap-zone-up { grid-row: 1; background: #f3f6fc; border-radius: 10px 10px 0 0; }
+.ap-zone-down { grid-row: 3; background: #f6f6f9; border-radius: 0 0 10px 10px; }
+/* 영역 이름: 영역 높이만큼 색 상자, 글씨는 흰색. 백본(Phase) 줄과는 떨어져 있다 */
+.ap-side {
+  grid-column: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-right: 10px;
+  padding: 12px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+.ap-side-code { font-size: 12px; font-weight: 500; opacity: .85; }
+.ap-side-up { grid-row: 1; background: none; border: 1.5px solid #2f5597; color: #2f5597; } /* 2026-12-06: 안을 비움 (테두리·글씨만 색) */
+.ap-side-down { grid-row: 3; background: none; border: 1.5px solid #5b6b82; color: #5b6b82; }
+/* Milestone 상자 위·아래는 비워 둔다: 칸 왼쪽·오른쪽을 Milestone 상자 폭의 절반보다 넉넉히 띄워,
+   가시와 소분류 상자가 Phase 화살표 길이 안에만 놓이게 한다 */
+/* 왼쪽: 가시 세로선(칸 왼쪽 + 82px - 16px)이 화살표 위에 떨어지도록 화살표 시작점보다 안쪽 */
+.ap-cell { padding: 0 calc(var(--goal-half) + var(--goal-gap) + 8px) 0 calc(var(--goal-half) + var(--goal-gap) + 30px); }
+.ap-cell.ap-up { grid-row: 1; align-self: end; padding-top: 16px; }
+.ap-cell.ap-down { grid-row: 3; align-self: start; padding-bottom: 16px; }
+.ap-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ap-up .ap-items { padding-bottom: 14px; }
+.ap-down .ap-items { padding-top: 14px; }
+/* 가시 하나 = 중분류 상자(+ 버튼) + 오른쪽에 매단 소분류 상자 */
+.ap-item {
+  --cat-mid: 13px; /* 중분류 상자 높이(26px)의 절반: 가시가 이어지는 높이 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text);
+  word-break: keep-all;
+}
+/* 가시: 중분류 상자 왼쪽 가운데에서 가로로 나와, 세로선을 따라 백본으로 */
+.ap-item::after {
+  content: "";
+  position: absolute;
+  top: var(--cat-mid);
+  left: -16px;
+  width: 15px;
+  border-top: 1.5px solid #b7c3d6;
+}
+.ap-item::before {
+  content: "";
+  position: absolute;
+  left: -16.5px;
+  border-left: 1.5px solid #b7c3d6;
+}
+.ap-up .ap-item::before { top: var(--cat-mid); bottom: -10px; }
+.ap-up .ap-item:not(:first-child)::before { top: 0; }
+.ap-up .ap-item:last-child::before { bottom: calc(-14px - var(--spine-gap)); }
+.ap-down .ap-item::before { top: -10px; bottom: 0; }
+.ap-down .ap-item:first-child::before { top: calc(-14px - var(--spine-gap)); }
+.ap-down .ap-item:last-child::before { bottom: auto; height: calc(10px + var(--cat-mid)); }
+.ap-down .ap-item:only-child::before { height: calc(14px + var(--spine-gap) + var(--cat-mid)); }
+/* 중분류 상자 */
+.ap-cat {
+  box-sizing: border-box;
+  width: 96px;          /* 중분류 상자 폭을 모두 같게: 오른쪽 소분류 상자의 왼쪽 선이 한 줄로 맞는다 */
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid #c9d3e3;
+  border-radius: 5px;
+  background: #fff;
+  white-space: nowrap;
+}
+.ap-code { font-weight: 700; color: var(--navy); margin-right: 4px; }
+.ap-cat-name { font-weight: 500; }
+/* 중분류 상자 + 그 아래 + 버튼(소분류 더하기). + 버튼은 로컬 개발 서버에서 일반·관리자 모두 보인다 */
+.ap-head { position: relative; display: flex; flex-direction: column; align-items: center; flex: none; }
+.ap-add {
+  display: none;
+  position: relative;
+  margin-top: 10px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b7c3d6;
+  border-radius: 50%;
+  background: #fff;
+  font: 600 13px/1 inherit;
+  color: var(--navy);
+  cursor: pointer;
+}
+.is-local-edit .ap-add { display: flex; } /* 진행 사항 관리 만들기: 일반·관리자 모두 (로컬 개발 서버) */
+.ap-add::before { /* 중분류 상자 아래에서 + 버튼까지 내려오는 선 */
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  height: 10px;
+  border-left: 1px solid #b7c3d6;
+}
+.ap-add:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ap-add:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+/* 소분류: 설명적 기재 (2026-12-06) — 중분류 상자 오른쪽에서 나온 점선 끝에 회색 글씨로 (상자 없음, Framework 설명과 같은 모양) */
+.ap-item { flex-direction: row; align-items: flex-start; }
+.ap-subs {
+  position: relative;
+  list-style: none;
+  flex: 1;             /* 칸 오른쪽 끝까지: 길면 다음 줄로 */
+  min-width: 150px;
+  margin: 0 0 0 34px;
+  padding: calc(var(--cat-mid) - 9px) 0 0; /* 첫 줄 가운데 = 중분류 상자 가운데 */
+}
+.ap-subs::before { /* 중분류 상자 오른쪽 가운데에서 나오는 점선 */
+  content: "";
+  position: absolute;
+  top: calc(var(--cat-mid) - 1px);
+  left: -34px;
+  width: 28px;
+  border-top: 1.5px dotted #b9c3d4;
+}
+/* 소분류는 가로로 이어 적는다 (쉼표로 구분, 칸이 모자라면 다음 줄로) */
+.ap-subs { font-size: 11.5px; line-height: 18px; }
+.ap-sub { display: inline; color: var(--muted); white-space: nowrap; cursor: default; }
+.ap-sub:not(.ap-card):has(+ .ap-sub:not(.ap-card))::after { content: ","; margin-right: 6px; color: #8a93a6; } /* 다음 글씨 소분류가 있을 때만 쉼표 */
+.ap-sub:has(.ap-text) { display: block; white-space: normal; }
+.ap-sub:has(.ap-text)::after { content: none; }
+.ap-sub.is-new { padding: 0 3px; border-radius: 3px; background: #e3eaf7; color: var(--navy); font-weight: 500; }
+.ap-text { display: block; font-weight: 400; color: var(--muted); }
+/* 진행 관리 값이 있는 소분류 = 상자 (2026-12-06): 제목 = 소분류 이름, 설명적 기재 = 담당자 · ~종료일, 상태 그림 = 상자 왼쪽 위 */
+.ap-sub.ap-card {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 6px 0 0;
+  padding: 4px 9px 4px 12px; /* 왼쪽 위 상태 그림 자리 */
+  border: 1px solid #c9d3e3;
+  border-radius: 5px;
+  background: #fff;
+  white-space: normal;
+  line-height: 1.35;
+}
+.ap-card-name { display: block; font-size: 11.5px; font-weight: 700; color: var(--navy); }
+.ap-card-cap { display: block; font-size: 10.5px; color: var(--muted); }
+.ap-card .ap-text { font-size: 10.5px; }
+/* 상태 그림 (예정 · 진행중 · 완료 · 보류 · 경고): 소분류 상자 왼쪽 위, 소분류 더하기 창의 상태 고르기 */
+.st-ico { display: inline-block; flex: none; width: 15px; height: 15px; background: center / 15px 15px no-repeat; }
+.st-ico[data-st="plan"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23f2f4f8' stroke='%238a96ad' stroke-width='1.4'/%3E%3Cpath d='M8 4.6V8l2.3 1.6' fill='none' stroke='%236b7590' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.st-ico[data-st="doing"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23e8eefa' stroke='%232f5597' stroke-width='1.4'/%3E%3Cpath d='M6.6 5.2v5.6L11 8z' fill='%232f5597'/%3E%3C/svg%3E"); }
+.st-ico[data-st="done"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23f1f9e6' stroke='%237cb342' stroke-width='1.4'/%3E%3Cpath d='M4.6 8.3l2.2 2.2 4.6-4.8' fill='none' stroke='%237cb342' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.st-ico[data-st="warn"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.4 15.2 14H.8z' fill='%23fdecea' stroke='%23d92d20' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8 6v3.8' stroke='%23d92d20' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.9' r='1' fill='%23d92d20'/%3E%3C/svg%3E"); } /* 경고 = 붉은 경고 삼각형 */
+.st-ico[data-st="hold"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.2' fill='%23fff4e5' stroke='%23e08a00' stroke-width='1.4'/%3E%3Crect x='5.6' y='5' width='1.7' height='6' rx='.5' fill='%23e08a00'/%3E%3Crect x='8.7' y='5' width='1.7' height='6' rx='.5' fill='%23e08a00'/%3E%3C/svg%3E"); }
+/* 진행 관리 상자 자리 (2026-12-06): 중분류 상자 아래에서 세로선(.ap-rail)이 내려와, 상자마다 직각으로 꺾여 이어짐
+   .ap-item = 2칸 격자: 1행 = 중분류 상자(+ 버튼) | 회색 글씨 소분류, 2행 = 진행 관리 상자들 */
+.ap-item { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; }
+.ap-item > .ap-head { grid-column: 1; grid-row: 1; }
+.ap-item > .ap-subs { grid-column: 2; grid-row: 1; }
+.ap-rail { grid-column: 1; grid-row: 1; align-self: stretch; justify-self: start; width: 0; margin: 26px 0 0 12px; border-left: 1.2px solid #b7c3d6; }
+.ap-cards { grid-column: 1 / -1; grid-row: 2; list-style: none; margin: 0; padding: 0 0 0 26px; }
+.ap-cards > .ap-card::before { /* 세로선: 위 상자에서 이 상자까지 */
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: -7px;
+  bottom: -1px;
+  border-left: 1.2px solid #b7c3d6;
+}
+.ap-cards > .ap-card:last-child::before { bottom: auto; height: calc(7px + 50%); } /* 마지막 상자 가운데에서 멈춤 */
+/* 관리자 모드: + 버튼이 마지막 상자 아래에 오므로 세로선을 상자 끝까지 내리고, + 버튼은 세로선 위에 */
+.is-local-edit .ap-cards > .ap-card:last-child::before { bottom: -1px; height: auto; }
+.ap-item > .ap-add { grid-column: 1; grid-row: 3; justify-self: start; margin-left: 3.6px; } /* 버튼 가운데 = 세로선(12px) */
+.ap-cards > .ap-card::after { /* 가로선: 세로선에서 상자 왼쪽 가운데로 */
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 50%;
+  width: 14px;
+  border-top: 1.2px solid #b7c3d6;
+}
+/* 활성 (2026-12-06): 진행 관리 상자가 붙은 중분류와 그 상자들 = 파란색 채움, 흰 글씨 (Master Plan 활성 Key Initiative와 같은 색) */
+.ap-item:not(.has-cards) > .ap-head .ap-cat { border-style: dashed; border-color: #b7c3d6; background: #fff; color: #8a96ad; } /* 비활성: 회색 글씨 + 점선 (2026-12-06) */
+.ap-item:not(.has-cards) > .ap-head .ap-code { color: #8a96ad; }
+.ap-item.has-cards > .ap-head .ap-cat { background: #2f5597; border-color: #2f5597; color: #fff; }
+.ap-item.has-cards > .ap-head .ap-code { color: #fff; }
+.ap-cards > .ap-sub.ap-card { background: #2f5597; border-color: #2f5597; color: #fff; }
+.ap-cards > .ap-card .ap-card-name { color: #fff; }
+.ap-cards > .ap-card .ap-card-cap,
+.ap-cards > .ap-card .ap-text { color: #d3ddf0; }
+.ap-cards > .ap-sub.ap-card.is-new { background: #264a86; }
+.ap-st { position: absolute; top: -7px; left: -7px; border-radius: 50%; background-color: #fff; } /* 상태 그림: 상자 왼쪽 위 (2026-12-06) */
+/* 백본: Phase마다 화살표 하나, 화살표 사이에 Milestone 상자 */
+.ap-spine {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.ap-stage { position: relative; }
+.ap-arrow {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--goal-half) + var(--goal-gap));
+  right: calc(var(--goal-half) + var(--goal-gap));
+  height: 52.5px; /* = Master Plan 백본 굵기 (pages.mjs FB.BAR × 2), 2026-12-06 사용자 지정 */
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  background: var(--navy);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%);
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+}
+.ap-stage.is-first .ap-arrow { left: 0; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%); border-radius: 3px 0 0 3px; }
+.ap-stage-no { font-weight: 700; }
+/* 관리자 권한: Phase 화살표 안 × (Phase 지우기) */
+.ap-del-phase {
+  display: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 50%;
+  background: transparent;
+  font: 600 12px/1 inherit;
+  color: #fff;
+  cursor: pointer;
+}
+.is-admin .ap-del-phase { display: inline-flex; }
+.ap-del-phase:hover { background: #fff; color: #a12a2a; }
+.ap-del-phase:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ap-del-phase:disabled { opacity: .5; cursor: wait; }
+/* Phase와 Phase 사이: 그 Phase에서 달성할 목표 (Milestone) */
+.ap-goal {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--goal-half));
+  z-index: 2;
+  box-sizing: border-box;
+  width: calc(2 * var(--goal-half));
+  min-height: 44px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  border: 1.5px solid #f4a29b; /* Milestone: 옅은 붉은색 테두리 (Framework 그림과 같게) */
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+  word-break: keep-all;
+}
+.ap-goal-label { font-size: 10.5px; font-weight: 700; color: var(--navy); }
+.ap-goal-text { font-size: 11px; line-height: 1.4; color: var(--text); }
+.ap-goal-text.is-empty { color: var(--muted); }
+/* 관리자 권한: Milestone 상자 오른쪽 아래 설정 버튼 (Key Initiative 상자의 ⚙와 같은 모양) */
+.ap-goal-set {
+  display: none;
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b7c3d6;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+}
+.is-admin .ap-goal-set { display: flex; }
+.ap-goal-set:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ap-goal-set:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+
+/* 휴대폰용 위쪽 바: PC·태블릿에서는 숨김 */
+.topbar { display: none; }
+.backdrop { display: none; }
+
+/* 태블릿 */
+@media (max-width: 1023px) {
+  :root { --sidebar-w: 200px; }
+  .sidebar { padding: 20px 12px; }
+  .sidebar-logo img { height: 21px; }
+  .content { padding: 32px; }
+}
+
+/* 휴대폰: 왼쪽 프레임을 숨기고, 메뉴 버튼으로 옆에서 밀려 나오게 */
+@media (max-width: 767px) {
+  .shell { grid-template-columns: 1fr; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 56px;
+    padding: 0 8px 0 16px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-logo img { display: block; height: 20px; width: auto; }
+
+  .menu-button {
+    width: 44px; height: 44px;
+    border: 0; background: none; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+  }
+  .menu-button span { display: block; width: 22px; height: 2px; background: var(--navy); border-radius: 2px; }
+
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    top: 0; left: 0;
+    width: 280px; max-width: 85vw;
+    height: 100vh;
+    transform: translateX(-100%);
+  }
+  /* 메뉴 버튼을 눌렀을 때만 밀려 나오는 움직임 (창 크기를 바꿀 때는 움직이지 않음) */
+  body.menu-anim .sidebar { transition: transform .25s ease; }
+  body.menu-open .sidebar { transform: translateX(0); }
+
+  .backdrop {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(20, 28, 45, .35);
+  }
+  body.menu-open .backdrop { display: block; }
+  body.menu-open { overflow: hidden; }
+
+  .content { padding: 24px 16px; }
+  .coming-soon { min-height: calc(100vh - 56px - 48px); }
+
+  .page-head { margin-bottom: 28px; }
+  .page-title { font-size: 26px; }
+  .page-lead { font-size: 15px; }
+  .vision-figure img { max-width: 300px; }
+  .vision-stage { padding: 18px 0; }
+  .vision-stage-period { font-size: 19px; }
+  .vision-stage-name { font-size: 17px; }
+
+  /* Master Plan·Action Plan 영역 여백 줄이기 (피시본은 옆으로 밀어서 본다) */
+  .bp-section-head { padding: 14px 16px; }
+  .fishbone-wrap { padding: 16px 16px 8px; }
+  .plan-area { padding: 20px 16px 24px; }
+  .bp-plans { scroll-margin-top: 72px; }
+  .plan-title { font-size: 19px; }
+}
+
+/* 소분류 더하기 창 (로컬 개발 서버의 + 버튼) */
+.ap-add-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid #c9d3e3;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+}
+.ap-add-dialog::backdrop { background: rgba(20, 30, 50, .35); }
+/* 소분류 · 진행 관리 상자를 누르면 뜨는 자세히 보기 창 (읽기 전용) */
+.ap-cards > .ap-card[data-info] { cursor: pointer; }
+.ap-cards > .ap-card[data-info]:hover { background: #264a86; border-color: #264a86; }
+.ap-cards > .ap-card[data-info]:focus-visible { outline: 2px solid #9fb7e6; outline-offset: 2px; }
+/* 회색 글씨 소분류도 눌러서 편집 (일반·관리자 모두, 로컬 개발 서버. 진행 관리를 적으면 상자가 됨) */
+.is-local-edit .ap-subs > .ap-sub[data-info] { cursor: pointer; }
+.is-local-edit .ap-subs > .ap-sub[data-info]:hover .ap-sub-name { color: var(--navy); text-decoration: underline; }
+/* Management 쪽 활성 상자: Management 글씨 색(#5b6b82)으로 채움 (Product 쪽은 #2f5597) */
+.ap-down .ap-item.has-cards > .ap-head .ap-cat { background: #5b6b82; border-color: #5b6b82; }
+.ap-down .ap-cards > .ap-sub.ap-card { background: #5b6b82; border-color: #5b6b82; }
+.ap-down .ap-cards > .ap-card .ap-card-cap,
+.ap-down .ap-cards > .ap-card .ap-text { color: #dde2ea; }
+.ap-down .ap-cards > .ap-sub.ap-card.is-new,
+.ap-down .ap-cards > .ap-card[data-info]:hover { background: #4a586d; border-color: #4a586d; }
+.ap-info { display: grid; grid-template-columns: 92px 1fr; gap: 8px 12px; margin: 0 0 16px; font-size: 13px; }
+.ap-info dt { font-weight: 700; color: var(--muted); }
+.ap-info dd { margin: 0; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.ap-info-status { display: inline-flex; align-items: center; gap: 5px; }
+.ap-add-dialog h2 { margin: 0 0 4px; font-size: 16px; color: var(--navy); }
+.ap-add-dialog .ap-add-where { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+.ap-add-dialog label { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 500; }
+.ap-add-dialog input,
+.ap-add-dialog select,
+.ap-add-dialog textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 9px;
+  border: 1px solid #c9d3e3;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+}
+.ap-add-dialog input:focus,
+.ap-add-dialog textarea:focus { outline: 2px solid #3b5fa8; outline-offset: 0; border-color: transparent; }
+/* 소분류 더하기: 진행 관리 (담당자 · 시작일 · 종료일 · 상태 · 예산) */
+.ap-add-dialog .ap-add-track { margin: 4px 0 12px; padding: 10px 12px 0; border: 1px solid #e3e8f0; border-radius: 8px; }
+.ap-add-dialog .ap-add-track legend { padding: 0 4px; font-size: 12.5px; font-weight: 700; color: var(--navy); }
+.ap-add-dialog .ap-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ap-add-dialog .ap-add-status-wrap { margin-bottom: 12px; }
+.ap-add-dialog .ap-add-status-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.ap-add-dialog .ap-add-status { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-add-dialog label.ap-st-opt { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 5px 10px; border: 1px solid #c9d3e3; border-radius: 6px; background: #fff; font-size: 12.5px; cursor: pointer; }
+.ap-add-dialog .ap-st-opt input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.ap-add-dialog .ap-st-opt:has(input:checked) { border-color: var(--navy); background: #e8eefa; color: var(--navy); font-weight: 700; }
+.ap-add-dialog .ap-st-opt:has(input:focus-visible) { outline: 2px solid #3b5fa8; outline-offset: 1px; }
+.ap-add-dialog .ap-add-msg { margin: 0 0 12px; font-size: 12.5px; color: #b42318; white-space: pre-line; }
+.ap-add-dialog .ap-add-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ap-add-dialog button { padding: 7px 16px; border: 1px solid #c9d3e3; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.ap-add-dialog button[type="submit"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.ap-add-dialog button:disabled { opacity: .6; cursor: default; }
+/* 진행 사항 관리 창의 삭제 버튼: 관리자 모드에서만 (왼쪽 끝, 붉은 글씨) */
+.ap-add-dialog .ap-sub-del { margin-right: auto; border-color: #f1b8b2; color: #b42318; }
+.ap-add-dialog .ap-sub-del:hover { background: #fdecea; }
+.ap-add-dialog .ap-sub-del[hidden] { display: none; }
+/* 진행 사항 관리 창: 필수 표시(*), 맨 아래 변경 기록 (읽기 전용) */
+.ap-add-dialog .ap-req { margin-left: 2px; color: #d92d20; font-weight: 700; }
+.ap-add-dialog .ap-sub-log { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e3e8f0; }
+.ap-add-dialog .ap-sub-log h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: var(--navy); }
+.ap-add-dialog .ap-sub-log-body { max-height: 140px; overflow-y: auto; padding: 8px 10px; border: 1px solid #e3e8f0; border-radius: 6px; background: #f6f8fb; font-size: 12px; line-height: 1.5; color: var(--text); }
+.ap-add-dialog .ap-sub-log-body:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 1px; }
+.ap-add-dialog .ap-sub-log-body ol { margin: 0; padding: 0; list-style: none; }
+.ap-add-dialog .ap-sub-log-body li + li { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d8dfea; }
+.ap-add-dialog .ap-sub-log-meta { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+.ap-add-dialog .ap-sub-log-detail { display: block; }
+.ap-add-dialog .ap-sub-log-empty { margin: 0; color: var(--muted); }

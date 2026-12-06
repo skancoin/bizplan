@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!-- 이 파일 하나로 두 곳에 쓴다
+     1) 이 파일을 브라우저로 바로 열기 (아래 standalone 스타일 + 제목)
+     2) 사이트 Framework 메뉴: scripts/pages.mjs 의 framework 유형이 빌드 때
+        fw-style · fw:start ~ fw:end · fw-script 세 부분만 가져가 사이트 화면 안에 넣는다 -->
+<style>
+  /* 이 파일을 바로 열 때만 쓰는 스타일 */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 44px 48px; background: #f5f7fb; font-family: 'Noto Sans KR', sans-serif; color: #1d2433; }
+  h1 { margin: 0; font-size: 28px; font-weight: 800; color: #1f3864; }
+  @media (max-width: 640px) { body { padding: 24px 16px 32px; } }
+</style>
+<style id="fw-style">
+  /* Framework 화면 (모든 규칙은 .fw 안에서만) */
+  .fw { --fw-navy: #1f3864; --fw-text: #1d2433; --fw-muted: #6b7590; --fw-line: #d3dae6; --fw-bg: #f5f7fb; }
+  .fw *, .fw *::before, .fw *::after { box-sizing: border-box; }
+
+  /* 위 도구 줄: 모두 펼치기 · 모두 접기 · 단계별 펼치기 */
+  .fw .fw-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 16px; padding: 10px 0; background: var(--fw-bg); }
+  .fw .fw-break { flex-basis: 100%; height: 0; } /* 단계별 펼치기 글자는 다음 줄, 그 버튼들은 또 그 아래 줄로 */
+  .fw .fw-bar .label { margin: 0 4px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--fw-muted); }
+  .fw .fw-bar button { padding: 6px 12px; border: 1px solid #c9d3e3; border-radius: 7px; background: #fff; font: inherit; font-size: 13px; font-weight: 500; color: var(--fw-navy); cursor: pointer; }
+  .fw .fw-bar button:hover { background: #eef2fa; border-color: var(--fw-navy); }
+  .fw .fw-bar button.on { background: var(--fw-navy); border-color: var(--fw-navy); color: #fff; }
+  .fw .fw-bar button:focus-visible, .fw .row-btn:focus-visible { outline: 2px solid #3b5fa8; outline-offset: 2px; }
+
+  .fw .fw-board { width: max-content; min-width: 100%; padding: 24px 28px 28px; background: #fff; border: 1px solid #e3e8f0; border-radius: 14px; }
+
+  /* 트리: 위 → 아래, 들여쓰기와 가는 선으로 단계 표시 */
+  .fw .tree, .fw .tree ul { margin: 0; padding: 0; list-style: none; }
+  .fw .tree ul { margin-left: 11px; padding-left: 20px; border-left: 1px solid var(--fw-line); }
+  .fw .tree li { position: relative; }
+  .fw .tree ul > li::before { content: ''; position: absolute; left: -20px; top: 17px; width: 16px; border-top: 1px solid var(--fw-line); }
+  .fw .tree ul > li:last-child::after { content: ''; position: absolute; left: -21px; top: 18px; bottom: 0; border-left: 3px solid #fff; }
+  .fw .closed > ul { display: none; }
+
+  .fw .row { display: flex; align-items: center; padding: 3px 0; }
+  .fw .row-btn, .fw .row-leaf { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px 4px 4px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--c); text-align: left; }
+  .fw .row-btn { cursor: pointer; }
+  .fw .row-btn:hover { background: #eef2fa; }
+  /* 접힘 = +, 펼침 = − (상자 안 기호) */
+  .fw .tog { width: 16px; height: 16px; flex: none; fill: #fff; stroke: var(--c); stroke-width: 1.4; }
+  .fw .tog .h, .fw .tog .v { stroke-width: 1.8; stroke-linecap: round; }
+  .fw li:not(.closed) > .row .tog .v { display: none; }
+  .fw .row-btn:hover .tog { fill: #eef2fa; }
+  .fw .dot { width: 16px; display: inline-flex; justify-content: center; flex: none; }
+  .fw .dot::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--c); opacity: .6; }
+  .fw .t { font-size: 14px; font-weight: 700; color: var(--c); }
+  .fw .lv0 > .row .t { font-size: 17px; font-weight: 800; }
+  .fw .lv6.leaf > .row .t { font-size: 13.5px; font-weight: 500; color: var(--fw-text); }
+  /* 설명: 이름 오른쪽으로 점선을 그어 빼고, 모든 설명의 시작점을 한 세로줄에 맞춤 (점선 길이는 스크립트가 계산) */
+  .fw .lead { flex: none; width: 24px; margin: 0 10px; border-bottom: 1.5px dotted #b9c3d4; }
+  .fw .cap { flex: none; font-size: 12.5px; color: var(--fw-muted); white-space: nowrap; }
+
+  /* 좌우 나눔: 왼쪽 = 트리, 오른쪽 = 개략 그림(Master Plan·Key Initiative, Action Plan)
+     그림은 트리 펼침에 따라 보임: Master Plan을 펼치면(Key Initiative가 보이면) Master Plan 그림, Key Initiative를 펼치면 Action Plan 그림 */
+  .fw .fw-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 460px); gap: 28px; align-items: start; }
+  .fw .fw-sketches { display: grid; gap: 20px; }
+  .fw .fw-main { min-width: 0; }
+  .fw .fw-main .fw-bar { margin: 0 0 8px; }
+  .fw .sk[hidden] { display: none; }
+  .fw .fw-scroll { overflow-x: auto; }
+  .fw .sk { padding: 18px 20px 16px; background: #fff; border: 1px solid #e3e8f0; border-radius: 14px; }
+  .fw .sk-title { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 15px; font-weight: 800; color: var(--fw-navy); }
+  .fw .sk-title::before { content: ''; width: 4px; height: 18px; border-radius: 2px; background: var(--fw-navy); }
+  .fw .sk svg { display: block; width: 100%; height: auto; font-family: 'Noto Sans KR', sans-serif; }
+  .fw .sk-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--fw-muted); }
+  @media (max-width: 1180px) { .fw .fw-cols { grid-template-columns: minmax(0, 1fr); } .fw .fw-sketches { max-width: 560px; } }
+
+  @media (max-width: 640px) {
+    .fw .fw-board { padding: 16px 12px 20px; }
+    .fw .tree ul { padding-left: 14px; }
+    .fw .tree ul > li::before { left: -14px; width: 11px; }
+    .fw .tree ul > li:last-child::after { left: -15px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Framework</h1>
+
+<!-- fw:start -->
+  <div class="fw">
+   <div class="fw-cols">
+    <!-- 왼쪽: 트리 -->
+    <div class="fw-main">
+      <div class="fw-bar" role="toolbar" aria-label="Framework 펼치기">
+        <button type="button" data-act="all">모두 펼치기</button>
+        <button type="button" data-act="none">모두 접기</button>
+        <span class="fw-break" aria-hidden="true"></span>
+        <span class="label">단계별 펼치기</span>
+        <span class="fw-break" aria-hidden="true"></span>
+        <span class="fw-levels" style="display:contents"></span>
+      </div>
+      <div class="fw-scroll">
+        <div class="fw-board">
+          <ul class="tree fw-map" aria-label="사업계획 구조"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 개략 그림 (트리를 펼친 만큼 보임) -->
+    <div class="fw-sketches">
+      <section class="sk" aria-labelledby="sk-mp" data-show="0">
+        <h3 class="sk-title" id="sk-mp">Master Plan · Key Initiative</h3>
+        <svg viewBox="0 0 520 152" role="img" aria-label="Master Plan 개략: 연도 백본 위에 Goal, 아래에 Key Initiative">
+          <!-- Goal: 연도 사이 원 위 상자 + 세로선 -->
+          <rect x="234.9" y="6" width="76" height="28" rx="6" fill="#fff" stroke="#d93025" stroke-width="1.6"/>
+          <text x="272.9" y="25" text-anchor="middle" font-size="12.5" font-weight="700" fill="#d93025">Goal</text>
+          <line x1="272.9" y1="34" x2="272.9" y2="75" stroke="#d93025" stroke-width="1.5"/>
+          <!-- 연도 백본: 연도 다섯 개 + … 두 번 -->
+          <rect x="10" y="72" width="460" height="18" rx="3" fill="#1f3864"/>
+          <polygon points="470,62 508,81 470,100" fill="#1f3864"/>
+          <text x="42.9" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">2027</text>
+          <text x="108.6" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">2028</text>
+          <text x="174.3" y="85" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">…</text>
+          <text x="240" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">2031</text>
+          <text x="305.7" y="85" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">…</text>
+          <text x="371.4" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">2035</text>
+          <text x="437.1" y="85" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">2036</text>
+          <circle cx="75.7" cy="81" r="6" fill="#fff" stroke="#1f3864" stroke-width="1.8"/>
+          <circle cx="141.4" cy="81" r="6" fill="#fff" stroke="#1f3864" stroke-width="1.8"/>
+          <circle cx="207.1" cy="81" r="6" fill="#fff" stroke="#1f3864" stroke-width="1.8"/>
+          <circle cx="272.9" cy="81" r="6" fill="#f8d3d0" stroke="#1f3864" stroke-width="1.8"/>
+          <circle cx="338.6" cy="81" r="6" fill="#fff" stroke="#1f3864" stroke-width="1.8"/>
+          <circle cx="404.3" cy="81" r="6" fill="#fff" stroke="#1f3864" stroke-width="1.8"/>
+          <!-- Key Initiative: 백본 아래 한 줄로 고르게, 가시가 직각으로 꺾여 백본으로 -->
+          <g fill="none" stroke="#8a96ad" stroke-width="1.5">
+            <polyline points="115.6,128 129.6,128 129.6,90"/>
+            <polyline points="247,128 261,128 261,90"/>
+            <polyline points="378.5,128 392.5,128 392.5,90"/>
+          </g>
+          <g fill="#fff" stroke="#b7c3d6" stroke-width="1.4">
+            <rect x="11.6" y="112" width="104" height="32" rx="6"/>
+            <rect x="143" y="112" width="104" height="32" rx="6"/>
+            <rect x="274.5" y="112" width="104" height="32" rx="6"/>
+          </g>
+          <g text-anchor="middle" font-size="11" font-weight="700" fill="#1f3864">
+            <text x="63.6" y="132">Key Initiative</text>
+            <text x="195" y="132">Key Initiative</text>
+            <text x="326.5" y="132">Key Initiative</text>
+          </g>
+        </svg>
+      </section>
+
+      <section class="sk" aria-labelledby="sk-ap" data-show="1">
+        <h3 class="sk-title" id="sk-ap">Action Plan</h3>
+        <svg viewBox="0 0 566 348" role="img" aria-label="Action Plan 개략: Phase 화살표를 가로지르는 세로줄에서 위로 Product, 아래로 Management 중분류가 가지로 나오고 각 중분류 아래에 소분류. 화살표 끝에 Milestone. Phase가 여러 개 이어짐">
+          <rect x="8" y="8" width="40" height="146" rx="7" fill="#2f5597"/>
+          <text transform="translate(33 81) rotate(-90)" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Product (P)</text>
+          <rect x="8" y="194" width="40" height="146" rx="7" fill="#5b6b82"/>
+          <text transform="translate(33 267) rotate(-90)" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Management (M)</text>
+          <rect x="56" y="8" width="150" height="146" rx="6" fill="#eef3fb"/>
+          <rect x="56" y="194" width="150" height="146" rx="6" fill="#f2f3f6"/>
+          <line x1="72" y1="29" x2="72" y2="273" stroke="#b7c3d6" stroke-width="1.4"/>
+          <line x1="72" y1="29" x2="84" y2="29" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="96,40 96,56 108,56" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="84" y="18" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="113" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#2f5597">중분류</text>
+          <rect x="108" y="46" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="139" y="60" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="72" y1="87" x2="84" y2="87" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="96,98 96,114 108,114" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="84" y="76" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="113" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#2f5597">중분류</text>
+          <rect x="108" y="104" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="139" y="118" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="72" y1="215" x2="84" y2="215" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="96,226 96,242 108,242" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="84" y="204" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="113" y="219" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6b82">중분류</text>
+          <rect x="108" y="232" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="139" y="246" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="72" y1="273" x2="84" y2="273" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="96,284 96,300 108,300" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="84" y="262" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="113" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6b82">중분류</text>
+          <rect x="108" y="290" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="139" y="304" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <text x="113" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="#8a96ad">⋮</text>
+          <text x="113" y="330" text-anchor="middle" font-size="14" font-weight="700" fill="#8a96ad">⋮</text>
+          <polygon points="56,161 206,161 219,174 206,187 56,187" fill="#1f3864"/>
+          <text x="139" y="178" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Phase</text>
+          <rect x="226" y="159" width="62" height="30" rx="6" fill="#fff" stroke="#f4a29b" stroke-width="1.6"/>
+          <text x="257" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#1f3864">Milestone</text>
+          <text x="308" y="179" text-anchor="middle" font-size="18" font-weight="700" fill="#1f3864">…</text>
+          <rect x="328" y="8" width="150" height="146" rx="6" fill="#eef3fb"/>
+          <rect x="328" y="194" width="150" height="146" rx="6" fill="#f2f3f6"/>
+          <line x1="344" y1="29" x2="344" y2="273" stroke="#b7c3d6" stroke-width="1.4"/>
+          <line x1="344" y1="29" x2="356" y2="29" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="368,40 368,56 380,56" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="356" y="18" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="385" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#2f5597">중분류</text>
+          <rect x="380" y="46" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="411" y="60" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="344" y1="87" x2="356" y2="87" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="368,98 368,114 380,114" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="356" y="76" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="385" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#2f5597">중분류</text>
+          <rect x="380" y="104" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="411" y="118" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="344" y1="215" x2="356" y2="215" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="368,226 368,242 380,242" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="356" y="204" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="385" y="219" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6b82">중분류</text>
+          <rect x="380" y="232" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="411" y="246" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <line x1="344" y1="273" x2="356" y2="273" stroke="#b7c3d6" stroke-width="1.4"/>
+          <polyline points="368,284 368,300 380,300" fill="none" stroke="#d3dae6" stroke-width="1.2"/>
+          <rect x="356" y="262" width="58" height="22" rx="5" fill="#fff" stroke="#b7c3d6" stroke-width="1.3"/>
+          <text x="385" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#5b6b82">중분류</text>
+          <rect x="380" y="290" width="62" height="20" rx="5" fill="#fff" stroke="#d3dae6" stroke-width="1.2"/>
+          <text x="411" y="304" text-anchor="middle" font-size="10.5" fill="#6b7590">소분류</text>
+          <text x="385" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="#8a96ad">⋮</text>
+          <text x="385" y="330" text-anchor="middle" font-size="14" font-weight="700" fill="#8a96ad">⋮</text>
+          <polygon points="328,161 478,161 491,174 478,187 328,187" fill="#1f3864"/>
+          <text x="411" y="178" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Phase</text>
+          <rect x="498" y="159" width="62" height="30" rx="6" fill="#fff" stroke="#f4a29b" stroke-width="1.6"/>
+          <text x="529" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#1f3864">Milestone</text>
+        </svg>
+      </section>
+    </div>
+   </div>
+  </div>
+<!-- fw:end -->
+
+<script id="fw-script">
+(() => {
+// 색: 계획 단위 = 네이비, Product = 파랑, Management = 회청색, Goal·Milestone = 빨강
+const C = { n: '#1f3864', p: '#2f5597', m: '#5b6b82', g: '#d93025' };
+const N = (t, opt = {}, kids = []) => ({ t, s: opt.s ?? '', c: opt.c ?? 'n', kids });
+// 분류 항목: [중분류, [소분류, …]] — 어느 사업에나 쓰도록 범용 표현
+const CATS = {
+  P: [
+    ['원자재', ['조달처', '공급 계약', '재고']],
+    ['기술', ['핵심 기술', '공정 개발', '수율·성능', '지식재산']],
+    ['개발', ['용도', '제품군', '시제품', '규격']],
+    ['생산', ['설비', '시운전', '양산', '공정 표준']],
+    ['품질', ['성능·품질 규격', '출하 검사', '고객 인증', '불량 관리']],
+    ['물류', ['수입·보관', '운송', '용기·회수', '납품']],
+  ],
+  M: [
+    ['사업성 검토', ['시장성', '기술성', '경제성', '경쟁', '리스크·규제', '적합성', '결론 (Go / No-go)']],
+    ['전략', ['사업 모델', '사업 간 시너지', '리스크 관리', 'Exit·Next plan']],
+    ['영업', ['목표 고객', '샘플 제공', '가격·계약', '판매 채널']],
+    ['재무', ['투자', '자금 조달', '손익·원가']],
+    ['규제', ['인허가', '수출입 통제', '안전·환경', '점검 대응']],
+    ['조직', ['전담 조직', '인력', '운영 체계']],
+    ['협력', ['임가공·생산 제휴', '기술 제휴', '확장 협력']],
+  ],
+};
+// 회색 글씨 설명은 Phase까지 + 모든 소분류(진행 관리). 대분류·Milestone·중분류는 이름만
+const TRACK = '진행 관리';
+const names = (list, c, s) => list.map((x) => N(x, { c, s }));
+const area = (S, name, c) => N(name, { c }, CATS[S].map(([cat, subs]) => N(cat, { c }, names(subs, c, TRACK))));
+const DATA = N('Master Plan', { s: '사업 전체 기간의 큰 그림' }, [
+  N('Goal', { c: 'g', s: 'mid-term 목표' }),
+  N('Key Initiative', { s: '추진 과제 · 사업의 핵심 실행 단위' }, [
+    N('Action Plan', { s: 'Key Initiative의 실행 계획 · Phase별로 단계적으로 구분하여 실행' }, [
+      N('Phase', { s: '실행 단계' }, [
+        area('P', 'Product (P)', 'p'),
+        area('M', 'Management (M)', 'm'),
+        N('Milestone', { c: 'g' }),
+      ]),
+    ]),
+  ]),
+]);
+const LEVELS = ['Master Plan', 'Key Initiative', 'Action Plan', 'Phase', '대분류', '중분류', '소분류'];
+
+const root = document.querySelector('.fw');
+if (!root) return;
+const map = root.querySelector('.fw-map');
+const bar = root.querySelector('.fw-bar');
+const board = root.querySelector('.fw-board');
+const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const TOG = '<svg class="tog" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="3"/><path class="h" d="M4.5 8h7"/><path class="v" d="M8 4.5v7"/></svg>';
+
+let uid = 0;
+function build(n, lv) {
+  const id = `fw-n${uid++}`;
+  const kids = n.kids.length;
+  const cap = n.s ? `<span class="lead" aria-hidden="true"></span><span class="cap">${esc(n.s)}</span>` : '';
+  const head = kids
+    ? `<button type="button" class="row-btn" aria-expanded="true" aria-controls="${id}">${TOG}<span class="t">${esc(n.t)}</span></button>`
+    : `<span class="row-leaf"><span class="dot"></span><span class="t">${esc(n.t)}</span></span>`;
+  return `<li class="lv${lv}${kids ? ' has-kids' : ' leaf'}" data-lv="${lv}" style="--c:${C[n.c]}">
+    <div class="row">${head}${cap}</div>${kids ? `<ul id="${id}">${n.kids.map((k) => build(k, lv + 1)).join('')}</ul>` : ''}</li>`;
+}
+map.innerHTML = build(DATA, 0);
+const nodes = [...map.querySelectorAll('.has-kids')];
+
+// 개략 그림: data-show = 트리 단계 번호. 그 단계(와 그 위 단계)가 모두 펼쳐져 있을 때만 보임
+//   0 = Master Plan을 펼치면(Key Initiative가 보이면) Master Plan · Key Initiative 그림
+//   1 = Key Initiative를 펼치면(Action Plan이 보이면) Action Plan 그림
+const sketches = [...root.querySelectorAll('.sk[data-show]')];
+const openAt = (lv) => nodes.filter((el) => Number(el.dataset.lv) <= lv).every((el) => !el.classList.contains('closed'));
+function refresh() {
+  for (const el of nodes) el.querySelector(':scope > .row > .row-btn').setAttribute('aria-expanded', String(!el.classList.contains('closed')));
+  for (const sk of sketches) sk.hidden = !openAt(Number(sk.dataset.show));
+  levelRows();
+}
+
+// 수평 맞춤 (좌우 두 칸일 때만):
+//   ⓪ 그림 상자 시작 높이 = 트리 판 시작 높이, ① 위 여백을 늘려 "Master Plan · Key Initiative" 제목 = 트리 Master Plan 줄
+//   ② Goal·Key Initiative·Action Plan 줄 위 간격을 똑같이 넓혀 "Action Plan" 제목 = 트리 Action Plan 줄
+const skCol = root.querySelector('.fw-sketches');
+const mainCol = root.querySelector('.fw-main');
+const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+const rowOf = (li) => li.querySelector(':scope > .row');
+function levelRows() {
+  const mpLi = map.querySelector('.lv0');
+  const kiLi = [...map.querySelectorAll('.lv1')].find((li) => li.classList.contains('has-kids'));
+  const goalLi = [...map.querySelectorAll('.lv1')].find((li) => li !== kiLi);
+  const apLi = map.querySelector('.lv2');
+  const spread = [goalLi, kiLi, apLi];
+  const [skMp, skAp] = sketches;
+  skCol.style.marginTop = '';
+  board.style.paddingTop = '';
+  skMp.style.paddingTop = '';
+  spread.forEach((li) => (li.style.marginTop = ''));
+  const side = skCol.getBoundingClientRect().left >= mainCol.getBoundingClientRect().right;
+  if (!side || skMp.hidden) return;
+  // ⓪ 상자 시작 높이: 그림 묶음 맨 위 = 트리 판 맨 위
+  const top0 = board.getBoundingClientRect().top - skMp.getBoundingClientRect().top;
+  if (top0 > 0) skCol.style.marginTop = top0.toFixed(1) + 'px';
+  // ① 제목 높이: 더 위에 있는 쪽의 위 여백을 늘림 (상자 시작은 그대로)
+  const d1 = mid(rowOf(mpLi)) - mid(skMp.querySelector('.sk-title'));
+  const pad = (el, d) => { el.style.paddingTop = (parseFloat(getComputedStyle(el).paddingTop) + d).toFixed(1) + 'px'; };
+  if (d1 > 0) pad(skMp, d1); else if (d1 < 0) pad(board, -d1);
+  if (skAp.hidden) return;
+  const d2 = mid(skAp.querySelector('.sk-title')) - mid(rowOf(apLi));
+  if (d2 > 0) spread.forEach((li) => (li.style.marginTop = (d2 / spread.length).toFixed(1) + 'px'));
+}
+
+// 펼치기: 단계 n까지 보이게 (그보다 깊은 가지는 접음)
+let level = 4;
+function openTo(n) {
+  level = n;
+  for (const el of nodes) el.classList.toggle('closed', Number(el.dataset.lv) >= n);
+  marks();
+  refresh();
+}
+function marks() {
+  bar.querySelectorAll('.fw-levels button').forEach((b) => b.classList.toggle('on', Number(b.dataset.lv) === level));
+}
+bar.querySelector('.fw-levels').innerHTML = LEVELS.map((name, i) => `<button type="button" data-lv="${i}" title="${esc(name)}까지 펼치기">${esc(name)}</button>`).join('');
+bar.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.act === 'all') openTo(LEVELS.length - 1);
+  else if (b.dataset.act === 'none') openTo(0);
+  else if (b.dataset.lv) openTo(Number(b.dataset.lv));
+});
+// 항목을 누르면 그 가지만 접기/펼치기
+map.addEventListener('click', (e) => {
+  const btn = e.target.closest('.row-btn');
+  if (!btn) return;
+  btn.closest('li').classList.toggle('closed');
+  level = -1;
+  marks();
+  refresh();
+});
+// 설명 시작점 맞추기: 모두 펼친 상태에서 가장 오른쪽 이름 끝을 재고, 그 뒤 한 세로줄에서 설명이 시작되도록 점선 길이를 정함
+function align() {
+  const was = nodes.map((el) => el.classList.contains('closed'));
+  nodes.forEach((el) => el.classList.remove('closed'));
+  const left = board.getBoundingClientRect().left;
+  const rows = [...map.querySelectorAll('.row')].filter((r) => r.querySelector('.cap'));
+  const ends = rows.map((r) => r.firstElementChild.getBoundingClientRect().right - left);
+  const col = Math.max(...ends) + 36;
+  rows.forEach((r, i) => { r.querySelector('.lead').style.width = Math.round(col - ends[i] - 20) + 'px'; });
+  nodes.forEach((el, i) => el.classList.toggle('closed', was[i]));
+}
+openTo(4);
+align();
+levelRows();
+document.fonts?.ready.then(() => { align(); levelRows(); });
+window.addEventListener('resize', () => { align(); levelRows(); });
+})();
+</script>
+</body>
+</html>
