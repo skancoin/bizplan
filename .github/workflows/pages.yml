@@ -1,0 +1,38 @@
+# main에 올리면 엑셀(data/)로 사이트를 만들어 GitHub Pages에 올린다 (읽기 전용 화면. 편집은 로컬 npm run dev에서만)
+# 준비(한 번): 저장소 Settings → Pages → Build and deployment → Source = "GitHub Actions"
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build # 개발 서버 전용 값(담당자 이메일·연락처)은 이 결과물에 들어가지 않는다
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
