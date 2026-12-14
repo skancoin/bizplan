@@ -1,19 +1,5 @@
 // 휴대폰에서 메뉴 버튼(☰)을 누르면 왼쪽 프레임을 열고 닫는다
 document.addEventListener('DOMContentLoaded', () => {
-  // 권한(일반/관리자) 전환: 메뉴 맨 아래. 로컬 개발 서버에서만 보인다 (html.is-local-edit).
-  // 고른 권한은 이 브라우저에 기억하고 사이트 전체에 적용한다 (html.is-admin). 바뀌면 'modechange' 알림.
-  const root = document.documentElement;
-  const modeButtons = document.querySelectorAll('.mode-switch [data-mode]');
-  const setMode = (mode, notify = true) => {
-    const admin = mode === 'admin' && root.classList.contains('is-local-edit');
-    root.classList.toggle('is-admin', admin);
-    localStorage.setItem('bizplan-mode', admin ? 'admin' : 'user');
-    modeButtons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'admin') === admin)));
-    if (notify) document.dispatchEvent(new CustomEvent('modechange', { detail: { admin } }));
-  };
-  modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  setMode(localStorage.getItem('bizplan-mode') === 'admin' ? 'admin' : 'user', false);
-
   const button = document.querySelector('.menu-button');
   const backdrop = document.querySelector('.backdrop');
   if (!button) return;

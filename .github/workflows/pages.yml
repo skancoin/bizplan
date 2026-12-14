@@ -1,4 +1,4 @@
-# main에 올리면 엑셀(data/)로 사이트를 만들어 GitHub Pages에 올린다 (읽기 전용 화면. 편집은 로컬 npm run dev에서만)
+# main에 올리면 데이터(data/*.json)로 사이트를 만들어 GitHub Pages에 올린다 (읽기 전용 화면. 편집은 로컬 npm run dev에서만)
 # 준비(한 번): 저장소 Settings → Pages → Build and deployment → Source = "GitHub Actions"
 name: Pages
 

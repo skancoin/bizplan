@@ -1,0 +1,10 @@
+{
+  "페이지": [
+    {"항목":"유형","값":"home"},
+    {"항목":"제목","값":"Dashboard"}
+  ],
+  "구성": [
+    {"순서":1,"제목":"Dashboard","페이지ID":"","다이어그램":"month-strategy,year-strategy,stage-strategy,business"},
+    {"순서":2,"제목":"Vision 2036","페이지ID":"vision"}
+  ]
+}

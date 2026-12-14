@@ -1,66 +1,69 @@
-// data/site.xlsx  →  dist/*.html 변환 로직 (build.mjs, dev.mjs가 함께 사용)
+// data/site.json, data/pages/*.json  →  dist/*.html 변환 로직 (build.mjs, dev.mjs가 함께 사용)
 import fs from 'node:fs';
 import path from 'node:path';
-import ExcelJS from 'exceljs';
 import { renderPageContent } from './pages.mjs';
 
-export const ROOT = path.resolve(import.meta.dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 export const DATA = path.join(ROOT, 'data');
 export const TEMPLATES = path.join(ROOT, 'templates');
 export const ASSETS = path.join(ROOT, 'assets');
 export const DIST = path.join(ROOT, 'dist');
-export const SITE_XLSX = path.join(DATA, 'site.xlsx');
+const SITE_JSON = path.join(DATA, 'site.json');
 export const PAGES_DATA = path.join(DATA, 'pages');
 
 export const escapeHtml = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// 엑셀 셀 값을 글자로 바꾼다 (서식 있는 글자, 하이퍼링크, 수식 결과 포함)
-export function cellText(v) {
-  if (v == null) return '';
-  if (typeof v === 'object') {
-    if (v instanceof Date) return v.toISOString().slice(0, 10);
-    if (v.richText) return v.richText.map((r) => r.text).join('').trim();
-    if ('text' in v) return String(v.text).trim();
-    if ('result' in v) return cellText(v.result);
+// 데이터 파일(JSON) 읽기. 파일 하나 = { "표 이름": [ {칸 이름: 값, …}, … ], … }
+export function readJson(file, label = path.basename(file)) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') throw new Error(`${label} 파일이 없습니다.`);
+    throw err;
   }
-  return String(v).replace(/\r\n/g, '\n').trim();
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error(`${label}을(를) 읽을 수 없습니다 (JSON 형식 오류): ${err.message}`);
+  }
 }
 
-// 시트 하나를 [{머리글: 값}] 목록으로 읽는다. 1행은 머리글. file은 오류 문장에 쓰는 파일 이름.
-export function readSheet(wb, name, required, file = 'site.xlsx') {
-  const ws = wb.getWorksheet(name);
-  if (!ws) throw new Error(`${file}에 "${name}" 시트가 없습니다.`);
-  const headers = [];
-  ws.getRow(1).eachCell((c, col) => (headers[col] = cellText(c.value)));
-  for (const h of required) {
-    if (!headers.includes(h)) throw new Error(`${file} "${name}" 시트 1행에 "${h}" 머리글이 없습니다.`);
-  }
+// 칸 값을 글자로 (숫자도 글자로, 앞뒤 공백 제거)
+const cellText = (v) => (v == null ? '' : String(v).replace(/\r\n/g, '\n').trim());
+
+// 표 하나를 [{칸 이름: 값}] 목록으로 읽는다. required: 꼭 있어야 하는 칸 이름. label은 오류 문장에 쓰는 파일 이름.
+// _row = 그 표의 몇 번째 줄인지 (1부터)
+export function readSheet(db, name, required, label = 'site.json') {
+  const table = db?.[name];
+  if (!Array.isArray(table)) throw new Error(`${label}에 "${name}" 표가 없습니다.`);
   const rows = [];
-  ws.eachRow((row, n) => {
-    if (n === 1) return;
-    const r = { _row: n };
-    headers.forEach((h, col) => h && (r[h] = cellText(row.getCell(col).value)));
+  table.forEach((raw, i) => {
+    const r = { _row: i + 1 };
+    for (const [k, v] of Object.entries(raw ?? {})) r[k] = cellText(v);
+    for (const h of required) {
+      if (!(h in r)) r[h] = '';
+    }
     if (required.some((h) => r[h] !== '')) rows.push(r);
   });
   return rows;
 }
 
-// site.xlsx를 읽고 규칙에 맞는지 검사한다. 틀리면 몇 번째 줄인지 알려 준다.
-export async function loadSite() {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(SITE_XLSX);
+// site.json을 읽고 규칙에 맞는지 검사한다. 틀리면 몇 번째 줄인지 알려 준다.
+async function loadSite() {
+  const db = readJson(SITE_JSON, 'site.json');
 
   const settings = Object.fromEntries(
-    readSheet(wb, '설정', ['항목', '값']).map((r) => [r['항목'], r['값']])
+    readSheet(db, '설정', ['항목', '값']).map((r) => [r['항목'], r['값']])
   );
 
   const errors = [];
   const ids = new Set();
   let dividers = 0;
-  const menu = readSheet(wb, '메뉴', ['순서', '페이지ID', '메뉴이름', '표시'])
+  const menu = readSheet(db, '메뉴', ['순서', '페이지ID', '메뉴이름', '표시'])
     .map((r) => {
-      const where = `"메뉴" 시트 ${r._row}번째 줄`;
+      const where = `"메뉴" 표 ${r._row}번째 줄`;
       // 메뉴이름이 --- 이면 구분선 (페이지ID는 비워 둠, 맨 위 단계에만)
       if (/^-{3,}$/.test(r['메뉴이름'])) {
         const order = Number(r['순서']);
@@ -92,7 +95,7 @@ export async function loadSite() {
     else if (p.id === 'index') errors.push(`${m.where}: 첫 화면(index) 아래에는 하위 메뉴를 둘 수 없습니다.`);
   }
 
-  if (errors.length) throw new Error('엑셀 내용에 문제가 있습니다.\n  - ' + errors.join('\n  - '));
+  if (errors.length) throw new Error('데이터에 문제가 있습니다.\n  - ' + errors.join('\n  - '));
 
   // 하위 메뉴가 있는 줄은 "그룹"이 된다: 페이지 없이 하위 메뉴를 묶는 제목 역할
   const items = menu
@@ -151,7 +154,7 @@ export async function buildAll({ extraHead = '' } = {}) {
     m.children.length ? m.children.filter((c) => c.show) : [m]
   );
   const pages = pageMenus.map((m) => ({ file: fileOf(m.id), id: m.id, title: m.title }));
-  // 엑셀에 index가 없어도 첫 화면은 항상 만든다
+  // 메뉴에 index가 없어도 첫 화면은 항상 만든다
   if (!pages.some((p) => p.id === 'index')) pages.unshift({ file: 'index.html', id: 'index', title: site.title });
 
   // 새 결과물을 임시 폴더에 다 만든 뒤 한 번에 바꾼다 (중간에 실패해도 이전 화면 유지)
@@ -162,14 +165,8 @@ export async function buildAll({ extraHead = '' } = {}) {
   for (const page of pages) {
     const nav = renderNav(site.items, page.id);
     const docTitle = [...new Set([page.title, site.title, 'LORDIN'].filter(Boolean))].join(' · ');
-    // data/pages/<페이지ID>.xlsx가 있으면 그 내용으로, 없으면 Coming Soon
-    // emit: 페이지가 함께 내보낼 파일(예: Master Plan 다운로드 엑셀)을 결과물 폴더에 쓴다
-    const emit = (rel, buf) => {
-      const out = path.join(tmp, rel);
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, buf);
-    };
-    const content = (await renderPageContent(page.id, { emit })) ?? COMING_SOON;
+    // data/pages/<페이지ID>.json이 있으면 그 내용으로, 없으면 Coming Soon
+    const content = (await renderPageContent(page.id)) ?? COMING_SOON;
     const siteTitleBlock = site.title ? `<a href="index.html" class="site-title">${escapeHtml(site.title)}</a>` : '';
     // 바꿀 내용에 $ 기호가 있어도 그대로 들어가도록 함수로 넘긴다
     const html = layout
