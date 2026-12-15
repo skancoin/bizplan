@@ -48,14 +48,16 @@ const pendingSection = (title, key) => `
           </div>
         </section>`;
 
-// ───── 사업(business) 유형: Biz Plan 그림 + Action Plan 보드(칸반) (2026-12-14) ─────
-// Biz Plan 그림은 Action Plan 보드를 그대로 그린다: 등뼈 위 원 하나 = 보드의 열 하나(2029년·2032년·2036년).
+// ───── 사업(business) 유형: Biz Plan 그림 + Action 보드(칸반) (2026-12-14) ─────
+// Biz Plan 그림은 Action 보드를 그대로 그린다: 등뼈 위 원 하나 = 보드의 열 하나(2029년·2032년·2036년).
 // 열 안에는 "제품"(등뼈에 붙는 큰 가시)을 만들 수 있고, Action은 그 제품 가시에 붙는 잔가시가 된다.
 // 제품 없이 열에 바로 놓인 Action(예전 카드)은 등뼈에 짧은 가지로 붙는다.
 // 파일: data/pages/<페이지ID>.json
-//   "칸반열" 표: 순서 | 열            — Action Plan 보드의 열(왼쪽부터) = 등뼈의 원(왼쪽부터)
+//   "칸반열" 표: 순서 | 열            — Action 보드의 열(왼쪽부터) = 등뼈의 원(왼쪽부터)
 //   "제품" 표:   열 | 제품            — (없어도 됨) 한 줄 = 제품 하나. 같은 열 안에서 줄 순서 = 등뼈의 왼쪽→오른쪽(위·아래 번갈아)
 //   "칸반" 표:   열 | 제품 | 카드     — 한 줄 = Action 하나. 제품 칸이 비어 있으면 열에 바로 붙는 Action
+const BORDER_NAMES = { 붉은색: 'red', 파란색: 'blue', 회색: 'gray' }; // 칸반 표 "테두리" 칸의 값 → 화면용 이름
+const BADGE = { red: '전', blue: '사', gray: '관' }; // 테두리 색을 고르면 Action 좌측 상단에 원 안의 글자로도 표시한다
 const BZ = { MAX_CARD: 80, MAX_CARDS: 300, MAX_PROD: 30, MAX_PRODS: 60, SHOW: 13, BAR: 20, BONE: 54, STEP: 100, BOX_H: 28, SUB_H: 24, ROW: 34, PAD: 56, COLORS: ['#2f5597', '#0F9D8A', '#7C5CD6'],
   PROD_COLORS: ['#2f5597', '#0F9D8A', '#7C5CD6', '#E07B39', '#C2417C', '#3A9BD5', '#8A9A1F', '#B8453B'] }; // PROD_COLORS: 페이지에 "제품색: 제품별"이 있으면 제품마다(페이지 안 순서대로) 다른 색
 
@@ -74,7 +76,9 @@ function readBusiness(wb, label) {
       if (!cols.some((c) => c.name === r['열'])) { errors.push(`${where}: 열 "${r['열']}"이(가) "칸반열" 표에 없습니다.`); continue; }
       if (!r['제품']) { errors.push(`${where}: 제품 이름이 비어 있습니다.`); continue; }
       if (products.some((p) => p.col === r['열'] && p.name === r['제품'])) { errors.push(`${where}: 같은 열에 제품 "${r['제품']}"이(가) 두 번 있습니다.`); continue; }
-      products.push({ col: r['열'], name: r['제품'] });
+      const pb = r['테두리'] ?? '';
+      if (pb && !BORDER_NAMES[pb]) { errors.push(`${where}: 테두리는 붉은색·파란색·회색 중 하나여야 합니다.`); continue; }
+      products.push({ col: r['열'], name: r['제품'], border: BORDER_NAMES[pb] ?? '' });
     }
   }
   const cards = [];
@@ -84,7 +88,9 @@ function readBusiness(wb, label) {
     if (!r['카드']) { errors.push(`${where}: 카드 내용이 비어 있습니다.`); continue; }
     const product = r['제품'] ?? '';
     if (product && !products.some((p) => p.col === r['열'] && p.name === product)) { errors.push(`${where}: 제품 "${product}"이(가) "제품" 표에 없습니다.`); continue; }
-    cards.push({ col: r['열'], product, text: r['카드'] });
+    const bname = r['테두리'] ?? '';
+    if (bname && !BORDER_NAMES[bname]) { errors.push(`${where}: 테두리는 붉은색·파란색·회색 중 하나여야 합니다.`); continue; }
+    cards.push({ col: r['열'], product, text: r['카드'], border: BORDER_NAMES[bname] ?? '' });
   }
   if (errors.length) throw new Error('데이터에 문제가 있습니다.\n  - ' + errors.join('\n  - '));
   return { cols: cols.map((c) => c.name), cards, products };
@@ -93,18 +99,42 @@ function readBusiness(wb, label) {
 // Biz Plan 그림(SVG): 가로 화살표 등뼈, 열마다 원 + 위에 열 이름.
 // 제품 = 등뼈에서 비스듬히 뻗은 큰 가시(끝에 제품 이름), Action = 그 가시에서 왼쪽으로 갈라진 잔가시 끝의 글상자
 // 제품 없는 Action = 등뼈에 바로 붙는 짧은 가지 끝의 글상자
-function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, labelIn = false, noCircle = false) {
+function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, labelIn = false, noCircle = false, noLabel = false) {
   const onRight = (k) => alt && k % 2 === 1; // 잔가시 번갈아: 짝수 번째는 왼쪽, 홀수 번째는 오른쪽
-  const prodColor = (p, fallback) => (byProduct ? BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length] : fallback);
+  const plain = byProduct === 'plain'; // 제품색: 없음 → 색 없이 연한 회청색 상자에 어두운 글자
+  const prodColor = (p, fallback) => (plain ? '#e8edf3' : byProduct ? BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length] : fallback);
   const esc = escapeHtml;
+  const badge = (b, x, y) => (b ? `<g class="bz-badge" data-border="${b}"><circle cx="${x}" cy="${y}" r="8"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${BADGE[b]}</text></g>` : '');
   const shown = (t) => { const ch = [...t]; return ch.length > BZ.SHOW ? ch.slice(0, BZ.SHOW).join('') + '…' : t; };
   const boxW = (t) => [...shown(t)].length * 13 + 24;
-  const subW = (t) => [...shown(t)].length * 12 + 20;
+  const subLines = (t) => wrapName(t, 13);
+  const SUB_LH = 14;
+  const subW = (t) => Math.max(...subLines(t).map((l) => [...l].length)) * 12 + 20;
+  const subH = (t) => BZ.SUB_H + (subLines(t).length - 1) * SUB_LH;
+  // Mission 이름은 "…"로 줄이지 않고 여러 줄로 나눠 쓴다 (한 줄 12자 안팎, 띄어쓰기에서 먼저 끊는다)
+  const wrapName = (t, max = 12) => {
+    const lines = [];
+    let cur = '';
+    for (const word of t.split(/\s+/).filter(Boolean)) {
+      let w = [...word];
+      while (w.length > max) { if (cur) { lines.push(cur); cur = ''; } lines.push(w.slice(0, max).join('')); w = w.slice(max); }
+      const rest = w.join('');
+      if (!cur) cur = rest;
+      else if ([...cur].length + 1 + w.length <= max) cur += ' ' + rest;
+      else { lines.push(cur); cur = rest; }
+    }
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [t];
+  };
+  const LINE_H = 16;
+  const labelH = (p) => BZ.BOX_H + (wrapName(p.name).length - 1) * LINE_H;
   const actsOf = (p) => cards.filter((c) => c.col === p.col && c.product === p.name);
-  const step = alt ? 28 : BZ.ROW; // 번갈아면 왼쪽·오른쪽이 같은 높이에 나란히 서지 않고, 순서대로 한 칸씩 위로 붙는다
+  const subExtra = Math.max(0, ...cards.map((c) => (subLines(c.text).length - 1) * SUB_LH));
+  const step = (alt ? 28 : BZ.ROW) + subExtra; // 번갈아면 왼쪽·오른쪽이 같은 높이에 나란히 서지 않고, 순서대로 한 칸씩 위로 붙는다
   const prodLen = (n) => Math.max(BZ.BONE, 40 + n * step);
   const maxLb = Math.max(BZ.BONE, ...products.map((p) => prodLen(actsOf(p).length)));
-  const spineY = 8 + BZ.BOX_H + maxLb + BZ.BAR + 6;
+  const maxLabelH = Math.max(BZ.BOX_H, ...products.map(labelH));
+  const spineY = 8 + maxLabelH + maxLb + BZ.BAR + 6;
   const H = spineY * 2;
   const bandTop = spineY - BZ.BAR, bandBot = spineY + BZ.BAR;
   const segs = [];
@@ -125,7 +155,9 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
       } else {
         it.Lb = prodLen(it.acts.length);
         it.shift = it.Lb * 0.3;
-        it.labelW = boxW(it.p.name) + 8;
+        it.nameLines = wrapName(it.p.name);
+        it.labelH = BZ.BOX_H + (it.nameLines.length - 1) * LINE_H;
+        it.labelW = Math.max(...it.nameLines.map((l) => [...l].length)) * 13 + 32;
         const subMax = Math.max(0, ...it.acts.filter((a, k) => !onRight(k)).map((a) => subW(a.text)));
         const subMaxR = Math.max(0, ...it.acts.filter((a, k) => onRight(k)).map((a) => subW(a.text)));
         L = Math.max(it.labelW / 2 + it.shift, subMax + 14 + it.shift);
@@ -155,7 +187,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
     // "2029년(매출 1,000억원)" → 연도 / (매출 …) 두 줄
     const m = /^(.*?)\s*(\(.*\))$/.exec(s.col);
     const lines = m && m[1] ? [m[1], m[2]] : [s.col];
-    if (labelIn) { // 열 이름을 등뼈 안, 앞의 원과 이 원 사이 가운데에 한 줄로 (첫 열은 등뼈 왼쪽 끝과 이 원 사이)
+    if (noLabel) { /* 열 이름 없음 */ } else if (labelIn) { // 열 이름을 등뼈 안, 앞의 원과 이 원 사이 가운데에 한 줄로 (첫 열은 등뼈 왼쪽 끝과 이 원 사이)
       parts.push(`<text x="${noCircle && segs.length === 1 ? (x0 + NOTCH + hx) / 2 : ((si ? segs[si - 1].circle : x0 + NOTCH) + s.circle) / 2}" y="${spineY}" class="bz-col" text-anchor="middle" dominant-baseline="central">${esc(s.col)}</text>`);
     } else lines.forEach((ln, k) => {
       parts.push(`<text x="${s.circle}" y="${bandTop - 14 - (lines.length - 1 - k) * 17}" class="bz-col" text-anchor="middle">${esc(ln)}</text>`);
@@ -174,24 +206,25 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
         return;
       }
       const ex = bx - it.shift, ey = edge + dir * it.Lb;
-      const boxY = up ? ey - BZ.BOX_H : ey;
+      const boxY = up ? ey - it.labelH : ey;
       const g = [`<title>${esc(`${it.p.col} · ${it.p.name} (Action ${it.acts.length}개)`)}</title>`,
         `<line x1="${bx}" y1="${edge}" x2="${ex}" y2="${ey}" class="bz-pbone"/>`];
       it.acts.forEach((a, k) => {
-        const d = 24 + (alt ? it.acts.length - 1 - k : k) * step; // 번갈아면 보드에서 위에 있는(우선순위 높은) Action일수록 등뼈에서 멀리
+        const hh = subH(it.acts[k].text); const d = 20 + hh / 2 + (alt ? it.acts.length - 1 - k : k) * step; // 등뼈에 가장 가까운 Action도 상자 끝이 등뼈에서 20px 이상 떨어진다 // 번갈아면 보드에서 위에 있는(우선순위 높은) Action일수록 등뼈에서 멀리
         const yy = edge + dir * d;
         const xb = bx + (ex - bx) * (d / it.Lb); // 큰 가시 위의 이 잔가시 자리
-        const w = subW(a.text);
+        const w = subW(a.text), h = subH(a.text), sl = subLines(a.text);
         const sg = onRight(k) ? 1 : -1; // 잔가시가 뻗는 쪽
         const rx = sg > 0 ? xb + 14 : xb - 14 - w;
-        g.push(`<g class="bz-card"><title>${esc(`${a.col} · ${it.p.name} · ${a.text}`)}</title><line x1="${xb}" y1="${yy}" x2="${xb + sg * 14}" y2="${yy}" class="bz-bone"/><rect x="${rx}" y="${yy - BZ.SUB_H / 2}" width="${w}" height="${BZ.SUB_H}" rx="${BZ.SUB_H / 2}" class="bz-box" filter="url(#bz-neu)"/><text x="${rx + w / 2}" y="${yy}" class="bz-sub-text" text-anchor="middle" dominant-baseline="central">${esc(shown(a.text))}</text></g>`);
+        g.push(`<g class="bz-card"${it.p.border ? ` data-border="${it.p.border}"` : ''}><title>${esc(`${a.col} · ${it.p.name} · ${a.text}`)}</title><line x1="${xb}" y1="${yy}" x2="${xb + sg * 14}" y2="${yy}" class="bz-bone"/><rect x="${rx}" y="${yy - h / 2}" width="${w}" height="${h}" rx="${BZ.SUB_H / 2}" class="bz-box" filter="url(#bz-neu)"/>${sl.map((ln, k2) => `<text x="${rx + w / 2}" y="${yy - (sl.length - 1) * SUB_LH / 2 + k2 * SUB_LH}" class="bz-sub-text" text-anchor="middle" dominant-baseline="central">${esc(ln)}</text>`).join('')}</g>`);
       });
-      g.push(`<rect x="${ex - it.labelW / 2}" y="${boxY}" width="${it.labelW}" height="${BZ.BOX_H}" rx="${BZ.BOX_H / 2}" fill="${prodColor(it.p, color)}" filter="url(#bz-neu)"/><text x="${ex}" y="${boxY + BZ.BOX_H / 2}" class="bz-prod-text" text-anchor="middle" dominant-baseline="central">${esc(shown(it.p.name))}</text>`);
+      const ty0 = boxY + it.labelH / 2 - (it.nameLines.length - 1) * LINE_H / 2;
+      g.push(`<rect x="${ex - it.labelW / 2}" y="${boxY}" width="${it.labelW}" height="${it.labelH}" rx="${BZ.BOX_H / 2}" fill="${prodColor(it.p, color)}" class="bz-plabel"${it.p.border ? ` data-border="${it.p.border}"` : ''} filter="url(#bz-neu)"/>${it.nameLines.map((ln, k) => `<text x="${ex}" y="${ty0 + k * LINE_H}" class="bz-prod-text${plain ? ' is-plain' : ''}" text-anchor="middle" dominant-baseline="central">${esc(ln)}</text>`).join('')}${badge(it.p.border, ex - it.labelW / 2 + 8, boxY + 3)}`);
       parts.push(`<g class="bz-prod">${g.join('')}</g>`);
     });
   });
   const summary = `Biz Plan: ${cols.map((c) => `${c} 제품 ${products.filter((p) => p.col === c).length}개, Action ${cards.filter((x) => x.col === c).length}개`).join(' / ')}`;
-  return `<div class="bz-fish-wrap" tabindex="0" aria-label="Biz Plan, 옆으로 밀어서 봅니다">
+  return `<div class="bz-fish-wrap" aria-label="Biz Plan">
             <svg class="bz-fish" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(summary)}">
               ${parts.join('\n              ')}
             </svg>
@@ -201,13 +234,15 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
 function renderBusiness(wb, info, label, ctx = {}) {
   const { cols, cards, products } = readBusiness(wb, label);
   const title = info['제목'] || '사업';
+  const prodLabel = info['제품이름'] || '제품'; // 페이지 표 "제품이름: Mission" 이면 "+ 제품" 버튼을 열 이름 옆에 "+ Mission"으로 둔다
   const useProd = info['제품사용'] === '예'; // 아니면 제품 없이 열에 Action을 바로 단다 (사업·단계별·1년 전략)
   const byProduct = info['제품색'] === '제품별';
+  const plainProd = info['제품색'] === '없음'; // Mission 기본은 색 없음: 분류(전략·사업·관리)를 골라야 색이 생긴다
   const pcol = (p) => (byProduct ? ` style="--kb-c:${BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length]}"` : '');
-  if (ctx.diagramOnly) { // 첫 화면 Dashboard: Biz Plan 그림만 (Action Plan 보드 없이)
+  if (ctx.diagramOnly) { // 첫 화면 Dashboard: Biz Plan 그림만 (Action 보드 없이)
     return `          <section class="bp-section" aria-label="${escapeHtml(title)} Biz Plan">
             <header class="bp-section-head"><h3 class="bp-section-title">${escapeHtml(title)}</h3></header>
-            ${bzFishbone(cols, cards, products, byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음')}
+            ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음')}
           </section>`;
   }
   const H = ctx.nested ? 'h2' : 'h1';
@@ -217,16 +252,16 @@ function renderBusiness(wb, info, label, ctx = {}) {
       const mine = cards.filter((x) => x.col === c);
       const prods = products.filter((p) => p.col === c);
       return `<div class="kb-col" data-col="${escapeHtml(c)}">
-              <h3 class="kb-col-head"><span class="kb-col-name">${escapeHtml(c)}</span>${useProd ? '' : `<span class="kb-count">${mine.length}</span>`}</h3>
+              <h3 class="kb-col-head">${info['열이름'] === '없음' ? '' : `<span class="kb-col-name">${escapeHtml(c)}</span>`}${useProd ? '' : `<span class="kb-count">${mine.length}</span>`}${useProd && info['제품이름'] ? `<button type="button" class="kb-add-prod">+ ${escapeHtml(prodLabel)}</button>` : ''}</h3>
               <ul class="kb-list kb-loose" data-product="" aria-label="${escapeHtml(c)} 제품 없는 Action">${mine.filter((x) => !x.product).map(cardLi).join('')}</ul>
               ${useProd ? `<div class="kb-prods">${prods.map((p) => `
-                <section class="kb-prod" data-product="${escapeHtml(p.name)}"${pcol(p)}>
+                <section class="kb-prod" data-product="${escapeHtml(p.name)}"${p.border ? ` data-border="${p.border}"` : ''}${pcol(p)}>
                   <div class="kb-prod-head"><span class="kb-prod-name">${escapeHtml(p.name)}</span><span class="kb-pcount" title="Action 개수">${mine.filter((x) => x.product === p.name).length}</span><button type="button" class="kb-prod-del" aria-label="제품 삭제">×</button></div>
                   <ul class="kb-list" data-product="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} Action">${mine.filter((x) => x.product === p.name).map(cardLi).join('')}</ul>
                   <button type="button" class="kb-add">+ Action</button>
                 </section>`).join('')}
               </div>
-              <button type="button" class="kb-add-prod">+ 제품</button>` : '<button type="button" class="kb-add">+ Action</button>'}
+              ${info['제품이름'] ? '' : '<button type="button" class="kb-add-prod">+ 제품</button>'}` : '<button type="button" class="kb-add">+ Action</button>'}
             </div>`;
     })
     .join('\n            ');
@@ -237,23 +272,24 @@ function renderBusiness(wb, info, label, ctx = {}) {
 
         <section class="bp-section" aria-labelledby="bz-fish-title">
           <header class="bp-section-head"><h2 class="bp-section-title" id="bz-fish-title">Biz Plan</h2></header>
-          ${bzFishbone(cols, cards, products, byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음')}
+          ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음')}
         </section>
 
         <section class="bp-section" aria-labelledby="bz-kanban-title">
           <header class="bp-section-head">
-            <h2 class="bp-section-title" id="bz-kanban-title">Action Plan</h2>
+            <h2 class="bp-section-title" id="bz-kanban-title">${escapeHtml(info['제품이름'] || 'Action')}</h2>
             <div class="kb-bar"><button type="button" class="kb-apply" disabled>적용</button><span class="kb-dirty" role="status"></span></div>
           </header>
           <p class="bp-msg kb-msg" role="status" hidden></p>
-          <div class="kb-board${useProd ? '' : ' kb-plain'}${info['보드스타일'] === 'clean' ? ' kb-clean' : ''}${info['제품배치'] === '가로' ? ' kb-wide' : ''}" tabindex="0" aria-label="Action Plan, 옆으로 밀어서 봅니다" style="--kb-cols:${cols.length}"${byProduct ? ` data-prod-colors='${JSON.stringify(BZ.PROD_COLORS)}'` : ''}>
+          <div class="kb-board${useProd ? '' : ' kb-plain'}${plainProd ? ' kb-nocolor' : ''}${info['보드스타일'] === 'clean' ? ' kb-clean' : ''}${info['제품배치'] === '가로' ? ' kb-wide' : ''}" tabindex="0" aria-label="${escapeHtml(info['제품이름'] || 'Action')}, 옆으로 밀어서 봅니다" data-prod-label="${escapeHtml(prodLabel)}" style="--kb-cols:${cols.length}"${byProduct ? ` data-prod-colors='${JSON.stringify(BZ.PROD_COLORS)}'` : ''}>
             ${board}
           </div>
           <dialog class="kb-dialog" aria-labelledby="kb-dlg-title">
             <form method="dialog" class="kb-form">
               <h3 id="kb-dlg-title" class="kb-dlg-title">Action 더하기</h3>
               <label><span class="kb-dlg-label">내용</span><input type="text" name="text" maxlength="${BZ.MAX_CARD}" data-max-card="${BZ.MAX_CARD}" data-max-prod="${BZ.MAX_PROD}" required autocomplete="off"></label>
-              <div class="kb-dlg-actions"><button type="button" class="kb-cancel">취소</button><button type="submit" class="kb-ok" value="ok">더하기</button></div>
+              <fieldset class="kb-dlg-border"><legend>담당</legend><label class="kb-bopt kb-bopt-none"><input type="radio" name="border" value="" checked><span>없음</span></label><label class="kb-bopt kb-bopt-red"><input type="radio" name="border" value="red"><span>전략</span></label><label class="kb-bopt kb-bopt-blue"><input type="radio" name="border" value="blue"><span>사업</span></label><label class="kb-bopt kb-bopt-gray"><input type="radio" name="border" value="gray"><span>관리</span></label></fieldset>
+              <div class="kb-dlg-actions"><button type="button" class="kb-dlg-add" hidden>+ Action</button><button type="button" class="kb-cancel">취소</button><button type="submit" class="kb-ok" value="ok">더하기</button></div>
             </form>
           </dialog>
         </section>
@@ -261,7 +297,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
       <script src="assets/js/business.js" defer></script>`;
 }
 
-// 로컬 개발 서버에서 Action Plan 보드 전체를 한 번에 저장한다: { products: [{ col, name }, …], cards: [{ col, product, text }, …] } (순서 = 파일 안 줄 순서)
+// 로컬 개발 서버에서 Action 보드 전체를 한 번에 저장한다: { products: [{ col, name }, …], cards: [{ col, product, text }, …] } (순서 = 파일 안 줄 순서)
 // 바꾸기 전 파일은 data/backups/에 남긴다. 틀리면 아무것도 바꾸지 않고 오류를 던진다.
 export async function saveBusinessKanban(pageId, input = {}) {
   if (!/^[a-z0-9-]+$/.test(pageId)) throw new Error('페이지 이름이 올바르지 않습니다.');
@@ -269,33 +305,36 @@ export async function saveBusinessKanban(pageId, input = {}) {
   const label = `pages/${pageId}.json`;
   const db = readJson(file, label);
   const info = Object.fromEntries(readSheet(db, '페이지', ['항목', '값'], label).map((r) => [r['항목'], r['값']]));
-  if (info['유형'] !== 'business') throw new Error(`${pageId} 페이지는 Action Plan 보드를 쓰지 않습니다.`);
+  if (info['유형'] !== 'business') throw new Error(`${pageId} 페이지는 Action 보드를 쓰지 않습니다.`);
   const { cols } = readBusiness(db, label);
   const list = Array.isArray(input.cards) ? input.cards : null;
   if (!list) throw new Error('Action 목록이 없습니다.');
   if (list.length > BZ.MAX_CARDS) throw new Error(`Action은 ${BZ.MAX_CARDS}개까지입니다.`);
   const plist = Array.isArray(input.products) ? input.products : [];
   if (plist.length > BZ.MAX_PRODS) throw new Error(`제품은 ${BZ.MAX_PRODS}개까지입니다.`);
-  const prods = plist.map((p) => ({ col: String(p?.col ?? ''), name: String(p?.name ?? '').replace(/\s+/g, ' ').trim() }));
+  const prods = plist.map((p) => ({ col: String(p?.col ?? ''), name: String(p?.name ?? '').replace(/\s+/g, ' ').trim(), border: String(p?.border ?? '') }));
   for (const p of prods) {
     if (!cols.includes(p.col)) throw new Error(`열 "${p.col}"을(를) 모릅니다.`);
     if (!p.name) throw new Error('제품 이름이 비어 있습니다.');
+    if (p.border && !Object.values(BORDER_NAMES).includes(p.border)) throw new Error('테두리는 붉은색·파란색·회색 중 하나여야 합니다.');
     if ([...p.name].length > BZ.MAX_PROD) throw new Error(`제품 이름은 ${BZ.MAX_PROD}자까지입니다.`);
     if (prods.filter((q) => q.col === p.col && q.name === p.name).length > 1) throw new Error(`같은 열에 제품 "${p.name}"이(가) 두 번 있습니다.`);
   }
-  const clean = list.map((c) => ({ col: String(c?.col ?? ''), product: String(c?.product ?? '').replace(/\s+/g, ' ').trim(), text: String(c?.text ?? '').replace(/\s+/g, ' ').trim() }));
+  const clean = list.map((c) => ({ col: String(c?.col ?? ''), product: String(c?.product ?? '').replace(/\s+/g, ' ').trim(), text: String(c?.text ?? '').replace(/\s+/g, ' ').trim(), border: String(c?.border ?? '') }));
   for (const c of clean) {
     if (!cols.includes(c.col)) throw new Error(`열 "${c.col}"을(를) 모릅니다.`);
     if (!c.text) throw new Error('Action 내용이 비어 있습니다.');
+    if (c.border && !Object.values(BORDER_NAMES).includes(c.border)) throw new Error('테두리는 붉은색·파란색·회색 중 하나여야 합니다.');
     if ([...c.text].length > BZ.MAX_CARD) throw new Error(`Action 내용은 ${BZ.MAX_CARD}자까지입니다.`);
     if (c.product && !prods.some((p) => p.col === c.col && p.name === c.product)) throw new Error(`제품 "${c.product}"을(를) 모릅니다.`);
   }
   if (!Array.isArray(db['칸반'])) throw new Error(`${label}에 "칸반" 표가 없습니다.`);
-  db['제품'] = prods.map((p) => ({ 열: p.col, 제품: p.name }));
-  db['칸반'] = clean.map((c) => (c.product ? { 열: c.col, 제품: c.product, 카드: c.text } : { 열: c.col, 카드: c.text }));
+  const bkor = Object.fromEntries(Object.entries(BORDER_NAMES).map(([k, v]) => [v, k]));
+  db['제품'] = prods.map((p) => ({ 열: p.col, 제품: p.name, ...(p.border ? { 테두리: bkor[p.border] } : {}) }));
+  db['칸반'] = clean.map((c) => ({ 열: c.col, ...(c.product ? { 제품: c.product } : {}), 카드: c.text, ...(c.border ? { 테두리: bkor[c.border] } : {}) }));
   backupFile(file, `page-${pageId}`);
   writeJsonFile(file, db);
-  return { message: `Action Plan을 저장했습니다. (제품 ${prods.length}개, Action ${clean.length}개)` };
+  return { message: `Action을 저장했습니다. (제품 ${prods.length}개, Action ${clean.length}개)` };
 }
 
 const RENDERERS = {

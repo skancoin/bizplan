@@ -1,4 +1,4 @@
-// 사업 페이지: Action Plan 보드. 열 안에 제품(등뼈에 붙는 큰 가시)을 만들고, Action(제품 가시에 붙는 잔가시)을 그 안에 둔다.
+// 사업 페이지: Action 보드. 열 안에 제품(등뼈에 붙는 큰 가시)을 만들고, Action(제품 가시에 붙는 잔가시)을 그 안에 둔다.
 // 로컬 개발 서버에서만 끌고, 더하고, 고치고, 지울 수 있다.
 // 고친 내용은 화면에서만 바뀐 "초안"이다. "적용" 버튼을 눌러야 데이터에 저장되고 Biz Plan이 새로 그려진다.
 (() => {
@@ -25,7 +25,7 @@
   const cardsOf = () => cols().flatMap((col) =>
     [...col.querySelectorAll('.kb-card')].map((li) => ({ col: col.dataset.col, product: li.closest('.kb-list').dataset.product || '', text: li.dataset.text })));
   const productsOf = () => cols().flatMap((col) =>
-    [...col.querySelectorAll('.kb-prod')].map((p) => ({ col: col.dataset.col, name: p.dataset.product })));
+    [...col.querySelectorAll('.kb-prod')].map((p) => ({ col: col.dataset.col, name: p.dataset.product, border: p.dataset.border || '' })));
   const snapshot = () => JSON.stringify([cardsOf(), productsOf()]);
   const original = snapshot(); // 저장된 상태
   const isDirty = () => snapshot() !== original;
@@ -45,7 +45,7 @@
     if (applyBtn) applyBtn.disabled = !dirty;
     if (dirtyEl) dirtyEl.textContent = dirty ? '아직 적용하지 않은 변경이 있습니다. 적용을 눌러야 저장되고 Biz Plan에 반영됩니다.' : '';
   }
-  const sync = () => board.querySelectorAll('.kb-card').forEach((li) => (li.draggable = editable()));
+  const sync = () => board.querySelectorAll('.kb-card, .kb-prod').forEach((li) => (li.draggable = editable()));
   sync();
   refresh();
   let leaving = false; // 적용 뒤 새로 고칠 때는 "저장하지 않은 변경" 경고를 띄우지 않는다
@@ -95,15 +95,16 @@
     }
   }
   board.addEventListener('dragstart', (e) => {
-    const li = e.target.closest?.('.kb-card');
+    const li = e.target.closest?.('.kb-card') ?? e.target.closest?.('.kb-prod'); // Action 또는 Mission(제품) 통째로
     if (!li || !editable()) return e.preventDefault();
     dragged = li;
-    setTimeout(() => { li.classList.add('is-dragging'); board.classList.add('is-dragging-card'); }); // 끌려 가는 그림(고스트)에는 흐린 모양이 들어가지 않도록 한 박자 뒤에 // 비어 있는 '제품 없음' 자리도 놓을 곳으로 보인다
+    setTimeout(() => { li.classList.add('is-dragging'); if (li.classList.contains('kb-card')) board.classList.add('is-dragging-card'); }); // 끌려 가는 그림(고스트)에는 흐린 모양이 들어가지 않도록 한 박자 뒤에 // 비어 있는 '제품 없음' 자리도 놓을 곳으로 보인다
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', li.dataset.text);
+    e.dataTransfer.setData('text/plain', li.dataset.text ?? li.dataset.product);
   });
   board.addEventListener('dragover', (e) => {
     if (!dragged) return;
+    if (dragged.classList.contains('kb-prod')) return dragProd(e); // Mission을 끌 때: 같은 열 안 순서 바꾸기·다른 열로 옮기기
     const list = e.target.closest?.('.kb-list') ?? e.target.closest?.('.kb-prod')?.querySelector('.kb-list');
     if (!list) return;
     e.preventDefault();
@@ -119,6 +120,21 @@
       recount();
     }
   });
+  function dragProd(e) {
+    const col = e.target.closest?.('.kb-col');
+    const prods = col?.querySelector('.kb-prods');
+    if (!prods) return;
+    const name = dragged.dataset.product;
+    if (col !== dragged.closest('.kb-col') && [...prods.querySelectorAll('.kb-prod')].some((p) => p.dataset.product === name)) return; // 그 열에 같은 이름이 이미 있으면 못 옮긴다
+    e.preventDefault();
+    const row = getComputedStyle(prods).flexDirection === 'row'; // 옆으로 쌓이는 배치(가로)면 좌우, 아니면 위아래로 자리를 잰다
+    const after = [...prods.querySelectorAll('.kb-prod')].filter((c) => c !== dragged).find((c) => {
+      const r = c.getBoundingClientRect();
+      return row ? (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) : e.clientY < r.top + r.height / 2; // 줄바꿈되는 가로 배치: 윗줄은 건너뛰고 같은 줄에서는 좌우로 잰다
+    });
+    const sameSpot = dragged.parentNode === prods && (after ? dragged.nextElementSibling === after : !dragged.nextElementSibling);
+    if (!sameSpot) flip(() => (after ? prods.insertBefore(dragged, after) : prods.appendChild(dragged)));
+  }
   board.addEventListener('drop', (e) => { if (dragged) e.preventDefault(); });
   board.addEventListener('dragend', () => {
     if (!dragged) return;
@@ -138,17 +154,22 @@
   const MAX_CARD = Number(form.elements.text.dataset.maxCard) || 80;
   const MAX_PROD = Number(form.elements.text.dataset.maxProd) || 30;
   // job: { kind: 'action' | 'product', target: 고치는 요소(없으면 더하기), col: 열 이름, list: Action을 더할 목록 }
+  const PL = board.dataset.prodLabel || '제품'; // 제품을 부르는 이름 (예: Mission)
   let job = null;
   dlg.querySelector('.kb-cancel').addEventListener('click', () => dlg.close());
-  function openDialog(next, { title, ok, text = '' }) {
+  function openDialog(next, { title, ok, text = '', border = '' }) {
     job = next;
     const max = job.kind === 'product' ? MAX_PROD : MAX_CARD;
     form.elements.text.maxLength = max;
-    dlg.querySelector('.kb-dlg-label').textContent = `${job.kind === 'product' ? '제품 이름' : '내용'} (${max}자까지)`;
+    dlg.querySelector('.kb-dlg-label').textContent = `${job.kind === 'product' ? `${PL} 이름` : '내용'} (${max}자까지)`;
     dlg.querySelector('.kb-dlg-title').textContent = title;
     dlg.querySelector('.kb-ok').textContent = ok;
     form.reset();
     form.elements.text.value = text;
+    form.elements.border.value = border;
+    const mission = job.kind === 'product' && PL !== '제품'; // Mission(제품)도 전략·사업·관리를 고르고 "+ Action"을 더한다
+    dlg.querySelector('.kb-dlg-border').classList.toggle('is-off', !mission); // 담당은 Mission(제품)만 고른다. Action은 Mission의 담당 색을 따른다
+    dlg.querySelector('.kb-dlg-add').hidden = !(mission && job.target);
     dlg.showModal();
     form.elements.text.focus();
     form.elements.text.select();
@@ -173,14 +194,22 @@
     list.setAttribute('aria-label', `${name} Action`);
     prod.querySelector('.kb-prod-name').textContent = name;
   }
-  function newProd(name) {
+  function setPBorder(prod, b) {
+    if (b) prod.dataset.border = b; else delete prod.dataset.border;
+  }
+  function newProd(name, border = '') {
     const prod = document.createElement('section');
     prod.className = 'kb-prod';
     prod.innerHTML = '<div class="kb-prod-head"><span class="kb-prod-name"></span><span class="kb-pcount" title="Action 개수">0</span><button type="button" class="kb-prod-del" aria-label="제품 삭제">×</button></div>'
       + '<ul class="kb-list"></ul><button type="button" class="kb-add">+ Action</button>';
     nameProd(prod, name);
+    setPBorder(prod, border);
+    prod.draggable = editable();
     return prod;
   }
+  let chainTo = null; // Mission 편집 창의 "+ Action": 저장한 뒤 바로 이 Mission에 Action 더하기 창을 연다
+  let chain = false;
+  dlg.querySelector('.kb-dlg-add').addEventListener('click', () => { chain = true; form.requestSubmit(); chain = false; });
   const colEl = (name) => cols().find((c) => c.dataset.col === name);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -191,15 +220,19 @@
       const col = colEl(job.col);
       const same = [...col.querySelectorAll('.kb-prod')].some((p) => p !== job.target && p.dataset.product === text);
       if (same) return say(`"${job.col}" 열에 제품 "${text}"이(가) 이미 있습니다.`, 'error');
-      if (job.target) nameProd(job.target, text);
-      else col.querySelector('.kb-prods').appendChild(newProd(text));
+      const pb = PL === '제품' ? '' : form.elements.border.value;
+      if (job.target) { nameProd(job.target, text); setPBorder(job.target, pb); chainTo = job.target; }
+      else col.querySelector('.kb-prods').appendChild(newProd(text, pb));
     } else {
       if ([...text].length > MAX_CARD) return say(`Action 내용은 ${MAX_CARD}자까지입니다.`, 'error');
       if (job.target) setText(job.target, text);
       else job.list.appendChild(newCard(text));
     }
+    const next = chain && chainTo;
+    chainTo = null;
     dlg.close();
     refresh();
+    if (next) openDialog({ kind: 'action', list: next.querySelector('.kb-list') }, { title: `"${next.dataset.product}" ${PL}에 Action 더하기`, ok: '더하기' });
   });
   board.addEventListener('click', (e) => {
     if (!editable()) return;
@@ -211,11 +244,11 @@
     const txt = e.target.closest('.kb-text');
     if (addProd) {
       const col = addProd.closest('.kb-col').dataset.col;
-      openDialog({ kind: 'product', col }, { title: `"${col}" 열에 제품 더하기`, ok: '더하기' });
+      openDialog({ kind: 'product', col }, { title: `"${col}" 열에 ${PL} 더하기`, ok: '더하기' });
     } else if (add) {
       const prod = add.closest('.kb-prod');
       const col = add.closest('.kb-col');
-      openDialog({ kind: 'action', list: (prod ?? col).querySelector('.kb-list') }, { title: prod ? `"${prod.dataset.product}" 제품에 Action 더하기` : `"${col.dataset.col}" 열에 Action 더하기`, ok: '더하기' });
+      openDialog({ kind: 'action', list: (prod ?? col).querySelector('.kb-list') }, { title: prod ? `"${prod.dataset.product}" ${PL}에 Action 더하기` : `"${col.dataset.col}" 열에 Action 더하기`, ok: '더하기' });
     } else if (delProd) {
       const prod = delProd.closest('.kb-prod');
       const n = prod.querySelectorAll('.kb-card').length;
@@ -230,9 +263,10 @@
       refresh();
     } else if (prodName) {
       const prod = prodName.closest('.kb-prod');
-      openDialog({ kind: 'product', target: prod, col: prod.closest('.kb-col').dataset.col }, { title: '제품 이름 고치기', ok: '고치기', text: prod.dataset.product });
+      openDialog({ kind: 'product', target: prod, col: prod.closest('.kb-col').dataset.col }, { title: PL === '제품' ? '제품 이름 고치기' : `${PL} 편집`, ok: PL === '제품' ? '고치기' : '편집', text: prod.dataset.product, border: prod.dataset.border || '' });
     } else if (txt) {
-      openDialog({ kind: 'action', target: txt.closest('.kb-card') }, { title: 'Action 고치기', ok: '고치기', text: txt.closest('.kb-card').dataset.text });
+      openDialog({ kind: 'action', target: txt.closest('.kb-card') }, { title: 'Action 편집', ok: '편집', text: txt.closest('.kb-card').dataset.text });
     }
   });
 })();
+

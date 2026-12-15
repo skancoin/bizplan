@@ -192,7 +192,7 @@ img { max-width: 100%; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* 영역을 각각 독립된 판으로 나눈다 (Biz Plan / Action Plan) */
+/* 영역을 각각 독립된 판으로 나눈다 (Biz Plan / Action) */
 .bp-section {
   background: #fff;
   border: 1px solid var(--line);
@@ -299,9 +299,9 @@ img { max-width: 100%; }
 }
 
 /* ───── 사업(business) 페이지: 피시본 그림 + 칸반 보드 (2026-12-14) ───── */
-.bz-fish-wrap { overflow-x: auto; padding: 24px 28px 20px; background: #e8edf3; -webkit-overflow-scrolling: touch; }
+.bz-fish-wrap { overflow-x: hidden; padding: 24px 28px 20px; background: #e8edf3; -webkit-overflow-scrolling: touch; }
 .bz-fish-wrap:focus-visible { outline: 2px solid #3b5fa8; outline-offset: -2px; }
-.bz-fish { display: block; max-width: none; overflow: visible; }
+.bz-fish { display: block; width: 100%; height: auto; max-width: 100%; overflow: visible; } /* 좌우 스크롤 없이 칸 폭에 맞춰 줄여 보인다 */
 .bz-spine { fill: #c5d3ea; stroke: #c5d3ea; stroke-width: 8; stroke-linejoin: round; }
 .bz-circle { fill: #fff; }
 .bz-col { fill: #3b4a63; font-size: 13px; font-weight: 800; }
@@ -354,11 +354,11 @@ img { max-width: 100%; }
 .kb-prod .kb-add { margin-top: 8px; }
 .kb-add-prod { display: none; width: 100%; margin-top: 12px; padding: 7px; border: 1px dashed var(--kb-c); border-radius: 8px; background: transparent; color: var(--kb-c); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .is-admin .kb-add-prod { display: block; }
-/* 제품배치 가로 (월별 전략): "+ 제품"은 Action Plan 바로 밑(열 머리글 위), 제품은 옆으로 쌓인다 */
-.kb-wide { grid-template-columns: max-content !important; }
+/* 제품배치 가로 (월별 전략): "+ 제품"은 Action 바로 밑(열 머리글 위), 제품은 옆으로 쌓인다 */
+.kb-wide { grid-template-columns: minmax(0, 1fr) !important; overflow-x: hidden; }
 .kb-wide .kb-col { display: flex; flex-direction: column; min-width: 0; }
 .kb-wide .kb-add-prod { order: -1; width: auto; align-self: flex-start; margin: 0 0 12px; padding: 7px 18px; }
-.kb-wide .kb-prods { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; }
+.kb-wide .kb-prods { flex-direction: row; flex-wrap: wrap; align-items: flex-start; } /* 좌우 스크롤 없이 칸이 모자라면 다음 줄로 */
 .kb-wide .kb-prod { flex: 0 0 230px; max-width: 100%; }
 /* 보드스타일 clean (2026-12-14 사용자 선택: 사업·단계별·1년 전략): 열 상자 없이, 얇은 그림자 카드만 */
 .kb-clean { background: #f6f8fb; }
@@ -385,3 +385,47 @@ img { max-width: 100%; }
 .kb-apply:disabled { background: #fff; border-color: #c9d1de; color: #9aa3b2; cursor: default; }
 .kb-dirty { font-size: 12.5px; color: #a15c00; }
 .is-admin .kb-text { cursor: text; }
+
+.kb-dlg-border { display: flex; gap: 8px; flex-wrap: wrap; border: 0; padding: 0; margin: 0; }
+.kb-dlg-border legend { padding: 0; margin-bottom: 6px; font-size: 12.5px; color: var(--muted); }
+.kb-bopt { flex-direction: row !important; align-items: center; gap: 5px !important; padding: 5px 10px; border: 2px solid var(--c, #c9d1de); border-radius: 999px; cursor: pointer; color: var(--text) !important; }
+.kb-bopt input { margin: 0; accent-color: var(--c, #555); }
+.kb-bopt-red { --c: #d64545; } .kb-bopt-blue { --c: #2f5597; } .kb-bopt-gray { --c: #8a93a3; }
+.kb-dlg-border.is-off { display: none; }
+.bz-card[data-border="red"] .bz-box { stroke: #d64545; stroke-width: 2.5; }
+.bz-card[data-border="blue"] .bz-box { stroke: #2f5597; stroke-width: 2.5; }
+.bz-card[data-border="gray"] .bz-box { stroke: #8a93a3; stroke-width: 2.5; }
+.kb-col-head .kb-add-prod { width: auto; margin: 0; padding: 3px 12px; order: 0; font-size: 12.5px; }
+.is-admin .kb-col-head .kb-add-prod { display: inline-block; }
+.bz-badge circle { fill: #fff; stroke-width: 1.5; }
+.bz-badge text { font-size: 10.5px; font-weight: 800; }
+.bz-badge[data-border="red"] circle { stroke: #d64545; } .bz-badge[data-border="red"] text { fill: #d64545; }
+.bz-badge[data-border="blue"] circle { stroke: #2f5597; } .bz-badge[data-border="blue"] text { fill: #2f5597; }
+.bz-badge[data-border="gray"] circle { stroke: #8a93a3; } .bz-badge[data-border="gray"] text { fill: #8a93a3; }
+.kb-dlg-add { margin-right: auto; border-color: var(--navy) !important; color: var(--navy); font-weight: 700; }
+.kb-dlg-add[hidden] { display: none; }
+.kb-prod { position: relative; }
+.kb-prod[data-border]::before { position: absolute; left: -7px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bc); color: var(--bc); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; z-index: 1; }
+.kb-prod[data-border="red"] { --bc: #d64545; box-shadow: inset 0 0 0 1.5px #d64545; } .kb-prod[data-border="blue"] { --bc: #2f5597; box-shadow: inset 0 0 0 1.5px #2f5597; } .kb-prod[data-border="gray"] { --bc: #8a93a3; box-shadow: inset 0 0 0 1.5px #8a93a3; }
+.kb-prod[data-border="red"]::before { content: "전"; } .kb-prod[data-border="blue"]::before { content: "사"; } .kb-prod[data-border="gray"]::before { content: "관"; }
+.bz-plabel[data-border="red"] { stroke: #d64545; stroke-width: 2.5; } .bz-plabel[data-border="blue"] { stroke: #2f5597; stroke-width: 2.5; } .bz-plabel[data-border="gray"] { stroke: #8a93a3; stroke-width: 2.5; }
+.bz-prod-text.is-plain { fill: #3b4a63; }
+.kb-nocolor .kb-prod, .kb-nocolor .kb-add-prod { --kb-c: #aeb8c8; }
+.kb-nocolor .kb-prod { background: #fff; }
+.kb-nocolor .kb-prod-name { color: var(--navy); }
+.kb-nocolor .kb-add-prod { color: #5a6780; }
+.kb-nocolor .kb-prod[data-border="red"] { --kb-c: #d64545; }
+.kb-nocolor .kb-prod[data-border="blue"] { --kb-c: #2f5597; }
+.kb-nocolor .kb-prod[data-border="gray"] { --kb-c: #8a93a3; }
+.is-admin .kb-prod { cursor: grab; }
+.kb-prod.is-dragging { opacity: .45; }
+.kb-col-head:has(.kb-add-prod) { justify-content: flex-start; gap: 10px; }
+.kb-prod[data-border="red"] .kb-card { box-shadow: inset 0 0 0 1.5px #d64545; border-color: #d64545; }
+.kb-prod[data-border="blue"] .kb-card { box-shadow: inset 0 0 0 1.5px #2f5597; border-color: #2f5597; }
+.kb-prod[data-border="gray"] .kb-card { box-shadow: inset 0 0 0 1.5px #8a93a3; border-color: #8a93a3; }
+/* 담당 색 = Mission 배경색 */
+.kb-nocolor .kb-prod[data-border="red"] { background: color-mix(in srgb, #d64545 16%, #fff); }
+.kb-nocolor .kb-prod[data-border="blue"] { background: color-mix(in srgb, #2f5597 16%, #fff); }
+.kb-nocolor .kb-prod[data-border="gray"] { background: color-mix(in srgb, #8a93a3 22%, #fff); }
+.bz-plabel[data-border="red"] { fill: #d64545; } .bz-plabel[data-border="blue"] { fill: #2f5597; } .bz-plabel[data-border="gray"] { fill: #8a93a3; }
+.bz-prod:has(.bz-plabel[data-border]) .bz-prod-text { fill: #fff; }

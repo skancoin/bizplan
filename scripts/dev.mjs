@@ -119,9 +119,9 @@ function jsonEdit(req, res, label, run) {
   });
 }
 
-// 사업 페이지 Action Plan 보드 저장: POST /__business/kanban {page, cards: [{col, text}, …]}
+// 사업 페이지 Action 보드 저장: POST /__business/kanban {page, cards: [{col, text}, …]}
 const EDITS = {
-  '/__business/kanban': ['Action Plan 저장', saveBusinessKanban],
+  '/__business/kanban': ['Action 저장', saveBusinessKanban],
 };
 
 function handle(req, res) {
