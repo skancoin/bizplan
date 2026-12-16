@@ -429,3 +429,6 @@ img { max-width: 100%; }
 .kb-nocolor .kb-prod[data-border="gray"] { background: color-mix(in srgb, #8a93a3 22%, #fff); }
 .bz-plabel[data-border="red"] { fill: #d64545; } .bz-plabel[data-border="blue"] { fill: #2f5597; } .bz-plabel[data-border="gray"] { fill: #8a93a3; }
 .bz-prod:has(.bz-plabel[data-border]) .bz-prod-text { fill: #fff; }
+
+.nav-item.is-disabled { color: #9aa3b2; cursor: not-allowed; pointer-events: none; }
+.nav-item.is-disabled:hover { background: transparent; }

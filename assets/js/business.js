@@ -43,7 +43,7 @@
     paint();
     const dirty = isDirty();
     if (applyBtn) applyBtn.disabled = !dirty;
-    if (dirtyEl) dirtyEl.textContent = dirty ? '아직 적용하지 않은 변경이 있습니다. 적용을 눌러야 저장되고 Biz Plan에 반영됩니다.' : '';
+    if (dirtyEl) dirtyEl.textContent = dirty ? '아직 적용하지 않은 변경이 있습니다. 적용을 눌러야 저장되고 Deuterium Biz Plan에 반영됩니다.' : '';
   }
   const sync = () => board.querySelectorAll('.kb-card, .kb-prod').forEach((li) => (li.draggable = editable()));
   sync();
@@ -68,7 +68,7 @@
     applyBtn.disabled = true;
     try {
       const m = await apply();
-      sessionStorage.setItem(MSG_KEY, `${m} Biz Plan에 반영했습니다.`);
+      sessionStorage.setItem(MSG_KEY, `${m} Deuterium Biz Plan에 반영했습니다.`);
       leaving = true;
       location.reload();
     } catch (err) {

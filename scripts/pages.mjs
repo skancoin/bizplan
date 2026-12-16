@@ -223,8 +223,8 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
       parts.push(`<g class="bz-prod">${g.join('')}</g>`);
     });
   });
-  const summary = `Biz Plan: ${cols.map((c) => `${c} 제품 ${products.filter((p) => p.col === c).length}개, Action ${cards.filter((x) => x.col === c).length}개`).join(' / ')}`;
-  return `<div class="bz-fish-wrap" aria-label="Biz Plan">
+  const summary = `Deuterium Biz Plan: ${cols.map((c) => `${c} 제품 ${products.filter((p) => p.col === c).length}개, Action ${cards.filter((x) => x.col === c).length}개`).join(' / ')}`;
+  return `<div class="bz-fish-wrap" aria-label="Deuterium Biz Plan">
             <svg class="bz-fish" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(summary)}">
               ${parts.join('\n              ')}
             </svg>
@@ -239,8 +239,8 @@ function renderBusiness(wb, info, label, ctx = {}) {
   const byProduct = info['제품색'] === '제품별';
   const plainProd = info['제품색'] === '없음'; // Mission 기본은 색 없음: 분류(전략·사업·관리)를 골라야 색이 생긴다
   const pcol = (p) => (byProduct ? ` style="--kb-c:${BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length]}"` : '');
-  if (ctx.diagramOnly) { // 첫 화면 Dashboard: Biz Plan 그림만 (Action 보드 없이)
-    return `          <section class="bp-section" aria-label="${escapeHtml(title)} Biz Plan">
+  if (ctx.diagramOnly) { // 첫 화면 Dashboard: Deuterium Biz Plan 그림만 (Action 보드 없이)
+    return `          <section class="bp-section" aria-label="${escapeHtml(title)} Deuterium Biz Plan">
             <header class="bp-section-head"><h3 class="bp-section-title">${escapeHtml(title)}</h3></header>
             ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음')}
           </section>`;
@@ -271,7 +271,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
         </header>
 
         <section class="bp-section" aria-labelledby="bz-fish-title">
-          <header class="bp-section-head"><h2 class="bp-section-title" id="bz-fish-title">Biz Plan</h2></header>
+          <header class="bp-section-head"><h2 class="bp-section-title" id="bz-fish-title">Deuterium Biz Plan</h2></header>
           ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음')}
         </section>
 
@@ -362,7 +362,7 @@ const RENDERERS = {
     const parts = [];
     for (const [i, r] of rows.entries()) {
       const pid = r['페이지ID'] ?? '';
-      const dia = (r['다이어그램'] ?? '').split(',').map((s) => s.trim()).filter(Boolean); // 이 영역에 Biz Plan 그림을 차례로 보여줄 페이지ID들
+      const dia = (r['다이어그램'] ?? '').split(',').map((s) => s.trim()).filter(Boolean); // 이 영역에 Deuterium Biz Plan 그림을 차례로 보여줄 페이지ID들
       if (dia.length) {
         const figs = [];
         for (const d of dia) figs.push(await renderPageContent(d, { ...ctx, nested: true, diagramOnly: true }) ?? `          <p class="bp-msg is-error">${escapeHtml(d)} 페이지를 찾을 수 없습니다.</p>`);

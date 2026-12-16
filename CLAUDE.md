@@ -62,3 +62,5 @@
 
 - Framework 메뉴·페이지(framework.json)와 그 내용 원본 docs/plan-structure.html, 렌더러 renderFramework, 개발 서버의 docs 감시를 모두 지움(2026-12-14 사용자 지정). 메뉴 Biz Plan 그룹(Deuterium·Pt-Dopant·New)과 그 데이터, 그리고 그것을 그리던 `bizplan` 유형 코드(Master Plan·Action 편집, `assets/js/bizplan.js`, 관련 CSS, `make-sample.mjs`, `DB구조.xlsx`)를 모두 지움. 필요하면 GitHub 이전 커밋에서 되살린다.
 - Biz Plan 글상자 줄바꿈: Mission 이름(한 줄 12자)과 Action(잔가시, 한 줄 13자)은 "…"로 줄이지 않고 띄어쓰기에서 먼저 끊어 여러 줄로 쓴다. 줄이 늘면 상자 높이·잔가시 간격도 함께 늘어난다 (`pages.mjs` `wrapName`·`subLines`). 마우스를 올리면 전체 이름은 그대로 보인다.
+- 메뉴 `사용` 칸(선택, 기본 Y): N이면 메뉴 글자는 보이지만 눌리지 않고(회색) 그 페이지는 만들지 않는다. `표시`=N은 메뉴에서 아예 숨김. 지금 단계별 전략·월별 전략이 `사용`=N (2026-12-15 사용자 지정).
+- 화면에 보이는 그림 이름은 **Deuterium Biz Plan** (2026-12-16 사용자 지정; 이 문서의 "Biz Plan"은 그 그림을 뜻함).

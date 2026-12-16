@@ -80,7 +80,9 @@ async function loadSite() {
       if (!['Y', 'N'].includes(show)) errors.push(`${where}: 표시는 Y 또는 N만 쓸 수 있습니다.`);
       const order = Number(r['순서']);
       if (!Number.isFinite(order)) errors.push(`${where}: 순서는 숫자여야 합니다.`);
-      return { id, title: r['메뉴이름'], order, show: show === 'Y', parent: r['상위ID'] || '', where };
+      const use = (r['사용'] || 'Y').toUpperCase(); // 사용=N: 메뉴 글자는 보이지만 눌리지 않고 페이지도 만들지 않는다
+      if (!['Y', 'N'].includes(use)) errors.push(`${where}: 사용은 Y 또는 N만 쓸 수 있습니다.`);
+      return { id, title: r['메뉴이름'], order, show: show === 'Y', disabled: use === 'N', parent: r['상위ID'] || '', where };
     })
     .sort((a, b) => a.order - b.order);
 
@@ -115,6 +117,7 @@ const fileOf = (id) => `${id}.html`;
 // 왼쪽 메뉴 HTML. 숨김(N) 메뉴는 빼고, 숨긴 그룹은 하위 메뉴까지 숨긴다.
 function renderNav(items, currentId) {
   const link = (m, cls) => {
+    if (m.disabled) return `<span class="${cls} is-disabled" aria-disabled="true">${escapeHtml(m.title)}</span>`;
     const current = m.id === currentId ? ' aria-current="page"' : '';
     return `<a class="${cls}" href="${fileOf(m.id)}"${current}>${escapeHtml(m.title)}</a>`;
   };
@@ -152,7 +155,7 @@ export async function buildAll({ extraHead = '' } = {}) {
   // 페이지가 되는 메뉴: 보이는 일반 메뉴 + 보이는 그룹의 보이는 하위 메뉴
   const pageMenus = site.items.filter((m) => m.show && !m.divider).flatMap((m) =>
     m.children.length ? m.children.filter((c) => c.show) : [m]
-  );
+  ).filter((m) => !m.disabled);
   const pages = pageMenus.map((m) => ({ file: fileOf(m.id), id: m.id, title: m.title }));
   // 메뉴에 index가 없어도 첫 화면은 항상 만든다
   if (!pages.some((p) => p.id === 'index')) pages.unshift({ file: 'index.html', id: 'index', title: site.title });
