@@ -93,7 +93,7 @@ async function loadSite() {
     const p = byId.get(m.parent);
     if (!p) errors.push(`${m.where}: 상위ID "${m.parent}"인 메뉴가 없습니다.`);
     else if (p.id === m.id) errors.push(`${m.where}: 자기 자신을 상위ID로 쓸 수 없습니다.`);
-    else if (p.parent) errors.push(`${m.where}: 메뉴는 두 단계까지만 됩니다. "${p.id}"도 이미 하위 메뉴입니다.`);
+    else if (byId.get(p.parent)?.parent) errors.push(`${m.where}: 메뉴는 그룹 → 하위 메뉴 → 드롭다운 항목, 세 단계까지만 됩니다.`);
     else if (p.id === 'index') errors.push(`${m.where}: 첫 화면(index) 아래에는 하위 메뉴를 둘 수 없습니다.`);
   }
 
@@ -102,7 +102,8 @@ async function loadSite() {
   // 하위 메뉴가 있는 줄은 "그룹"이 된다: 페이지 없이 하위 메뉴를 묶는 제목 역할
   const items = menu
     .filter((m) => !m.parent)
-    .map((m) => ({ ...m, children: menu.filter((c) => c.parent === m.id) }));
+    .map((m) => ({ ...m, children: menu.filter((c) => c.parent === m.id).map((c) => ({ ...c, children: menu.filter((g) => g.parent === c.id) })) }));
+  // 하위 메뉴에 다시 하위 항목이 있으면 드롭다운이 된다 (예: 1년 전략 → 중수사업·Pt 도펀트)
   return { title: settings['사이트제목'] ?? '사업계획', items };
 }
 
@@ -128,10 +129,16 @@ function renderNav(items, currentId) {
       const kids = m.children.filter((c) => c.show);
       if (!m.children.length) return link(m, 'nav-item');
       if (!kids.length) return '';
+      const sub = (c) => {
+        const list = (c.children ?? []).filter((g) => g.show);
+        if (!list.length) return link(c, 'nav-item nav-subitem');
+        const current = list.some((g) => g.id === currentId);
+        return `<details class="nav-drop"><summary class="nav-item nav-subitem"${current ? ' aria-current="true"' : ''}>${escapeHtml(c.title)}</summary><div class="nav-drop-menu">${list.map((g) => link(g, 'nav-item nav-drop-item')).join('')}</div></details>`;
+      };
       return `<div class="nav-group" role="group" aria-labelledby="group-${m.id}">
             <div class="nav-group-label" id="group-${m.id}">${escapeHtml(m.title)}</div>
             <div class="nav-sub">
-              ${kids.map((c) => link(c, 'nav-item nav-subitem')).join('\n              ')}
+              ${kids.map(sub).join('\n              ')}
             </div>
           </div>`;
     })
@@ -155,7 +162,7 @@ export async function buildAll({ extraHead = '' } = {}) {
   // 페이지가 되는 메뉴: 보이는 일반 메뉴 + 보이는 그룹의 보이는 하위 메뉴
   const pageMenus = site.items.filter((m) => m.show && !m.divider).flatMap((m) =>
     m.children.length ? m.children.filter((c) => c.show) : [m]
-  ).filter((m) => !m.disabled);
+  ).flatMap((m) => (m.children?.length ? m.children.filter((g) => g.show) : [m])).filter((m) => !m.disabled);
   const pages = pageMenus.map((m) => ({ file: fileOf(m.id), id: m.id, title: m.title }));
   // 메뉴에 index가 없어도 첫 화면은 항상 만든다
   if (!pages.some((p) => p.id === 'index')) pages.unshift({ file: 'index.html', id: 'index', title: site.title });

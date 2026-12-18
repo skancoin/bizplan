@@ -9,8 +9,8 @@ const PORT = Number(process.env.PORT || 4000);
 // 개발 서버에서만 화면에 담당자 이메일·연락처를 담는다 (편집 창이 읽음). 배포용 빌드(npm run build)에는 담지 않는다
 process.env.BIZPLAN_DEV = '1';
 const clients = new Set();
-// 자동 새로고침 + 이 화면이 로컬 개발 서버라는 표시 (2026-12-14 사용자 지정: 일반/관리자 권한 구분을 없애고, 로컬 개발 서버에서는 누구나 모두 고칠 수 있음. is-local-edit·is-admin 둘 다 늘 붙음)
-const RELOAD = `<script>document.documentElement.classList.add('is-local-edit','is-admin');new EventSource('/__reload').onmessage = () => location.reload();</script>\n`;
+// 자동 새로고침 + 이 화면이 로컬 개발 서버라는 표시 (is-local-edit). 일반/관리자 모드(2026-12-16 사용자 지정): 왼쪽 메뉴 버튼으로 고른 값이 관리자면 is-admin을 붙인다 (기본 일반, 암호 없음)
+const RELOAD = `<script>document.documentElement.classList.add('is-local-edit');if(localStorage.getItem('bizplan-mode')==='admin')document.documentElement.classList.add('is-admin');new EventSource('/__reload').onmessage = () => location.reload();</script>\n`;
 
 // 화면에서 데이터를 고친 직후 잠깐은 자동 새로고침을 보내지 않는다 (고친 화면이 답을 받은 뒤 스스로 새로 고친다)
 let quietUntil = 0;
@@ -90,7 +90,7 @@ function jsonEdit(req, res, label, run) {
   req.setEncoding('utf8');
   req.on('data', (c) => {
     body += c;
-    if (body.length > 20000) {
+    if (body.length > 2000000) {
       reply(413, { ok: false, message: '내용이 너무 깁니다.' });
       req.destroy();
     }

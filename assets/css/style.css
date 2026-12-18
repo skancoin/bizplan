@@ -304,13 +304,13 @@ img { max-width: 100%; }
 .bz-fish { display: block; width: 100%; height: auto; max-width: 100%; overflow: visible; } /* 좌우 스크롤 없이 칸 폭에 맞춰 줄여 보인다 */
 .bz-spine { fill: #c5d3ea; stroke: #c5d3ea; stroke-width: 8; stroke-linejoin: round; }
 .bz-circle { fill: #fff; }
-.bz-col { fill: #3b4a63; font-size: 13px; font-weight: 800; }
+.bz-col { fill: #3b4a63; font-size: 18px; font-weight: 800; }
 .bz-bone { stroke: #a9b6ca; stroke-width: 2; }
 .bz-box { fill: #e8edf3; }
 .bz-pbone { stroke: #8ea3c4; stroke-width: 3; stroke-linecap: round; }
-.bz-prod-text { fill: #fff; font-size: 13px; font-weight: 700; }
-.bz-sub-text { fill: #3b4a63; font-size: 12px; font-weight: 600; }
-.bz-box-text { fill: #3b4a63; font-size: 13px; font-weight: 600; }
+.bz-prod-text { fill: #fff; font-size: 17px; font-weight: 700; }
+.bz-sub-text { fill: #3b4a63; font-size: 16px; font-weight: 600; }
+.bz-box-text { fill: #3b4a63; font-size: 17px; font-weight: 600; }
 
 .kb-board { display: grid; grid-template-columns: repeat(var(--kb-cols, 4), minmax(230px, 1fr)); overflow-x: auto; gap: 16px; padding: 20px 24px 24px; align-items: start; background: #f4f6fa; }
 .kb-col { --kb-c: #2f5597; position: relative; background: #fff; border: 1px solid #e1e6ef; border-radius: 8px; padding: 16px 12px 12px; min-width: 0; overflow: hidden; }
@@ -398,14 +398,14 @@ img { max-width: 100%; }
 .kb-col-head .kb-add-prod { width: auto; margin: 0; padding: 3px 12px; order: 0; font-size: 12.5px; }
 .is-admin .kb-col-head .kb-add-prod { display: inline-block; }
 .bz-badge circle { fill: #fff; stroke-width: 1.5; }
-.bz-badge text { font-size: 10.5px; font-weight: 800; }
+.bz-badge text { font-size: 14px; font-weight: 800; }
 .bz-badge[data-border="red"] circle { stroke: #d64545; } .bz-badge[data-border="red"] text { fill: #d64545; }
 .bz-badge[data-border="blue"] circle { stroke: #2f5597; } .bz-badge[data-border="blue"] text { fill: #2f5597; }
 .bz-badge[data-border="gray"] circle { stroke: #8a93a3; } .bz-badge[data-border="gray"] text { fill: #8a93a3; }
 .kb-dlg-add { margin-right: auto; border-color: var(--navy) !important; color: var(--navy); font-weight: 700; }
 .kb-dlg-add[hidden] { display: none; }
 .kb-prod { position: relative; }
-.kb-prod[data-border]::before { position: absolute; left: -7px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bc); color: var(--bc); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; z-index: 1; }
+.kb-prod[data-border]::before { position: absolute; right: -7px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bc); color: var(--bc); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; z-index: 1; }
 .kb-prod[data-border="red"] { --bc: #d64545; box-shadow: inset 0 0 0 1.5px #d64545; } .kb-prod[data-border="blue"] { --bc: #2f5597; box-shadow: inset 0 0 0 1.5px #2f5597; } .kb-prod[data-border="gray"] { --bc: #8a93a3; box-shadow: inset 0 0 0 1.5px #8a93a3; }
 .kb-prod[data-border="red"]::before { content: "전"; } .kb-prod[data-border="blue"]::before { content: "사"; } .kb-prod[data-border="gray"]::before { content: "관"; }
 .bz-plabel[data-border="red"] { stroke: #d64545; stroke-width: 2.5; } .bz-plabel[data-border="blue"] { stroke: #2f5597; stroke-width: 2.5; } .bz-plabel[data-border="gray"] { stroke: #8a93a3; stroke-width: 2.5; }
@@ -432,3 +432,101 @@ img { max-width: 100%; }
 
 .nav-item.is-disabled { color: #9aa3b2; cursor: not-allowed; pointer-events: none; }
 .nav-item.is-disabled:hover { background: transparent; }
+
+/* 일반 모드는 Biz Plan만, 관리자 모드(로컬 개발 서버)에서만 Mission·Action 보드를 보여 준다 */
+html:not(.is-admin) .kb-section { display: none; }
+.mode-toggle { margin: 16px 12px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--navy); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* ───── PC·태블릿: 메뉴를 위쪽 네이비 바로 (2026-12-16 사용자 선택 "5안"). 휴대폰은 기존 ☰ 옆 메뉴 그대로 ───── */
+@media (min-width: 768px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 20px; height: auto; z-index: 20; overflow: visible; padding: 10px 24px; background: var(--navy); border-right: 0; }
+  .sidebar-logo { background: #fff; border-radius: 6px; padding: 6px 8px; line-height: 0; }
+  .sidebar-logo img { margin: 0; height: 20px; }
+  .site-title { margin: 0 8px 0 0; font-size: 18px; color: #fff; }
+  .nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .nav-group { display: contents; }
+  .nav-group-label { display: none; }
+  .nav-sub { flex-direction: row; flex-wrap: wrap; margin: 0; gap: 4px; }
+  .nav-divider { width: 1px; height: 18px; margin: 0 8px; border: 0; background: rgba(255, 255, 255, .3); }
+  .nav-item, .nav-subitem { min-height: 36px; padding: 4px 14px; font-size: 14px; color: #fff; }
+  .nav-subitem::before { display: none; }
+  .nav-item:hover { background: rgba(255, 255, 255, .12); }
+  .nav-item[aria-current="page"] { background: #fff; color: var(--navy); }
+  .nav-item.is-disabled, .nav-item.is-disabled:hover { color: rgba(255, 255, 255, .42); background: transparent; }
+  .mode-toggle { margin: 0 0 0 auto; background: transparent; color: #fff; border-color: #8aa0c8; }
+}
+
+/* 메뉴 드롭다운 (1년 전략 → 중수사업·Pt 도펀트) */
+.nav-drop > summary { cursor: pointer; list-style: none; gap: 6px; }
+.nav-drop > summary::-webkit-details-marker { display: none; }
+.nav-drop > summary::after { content: "▾"; font-size: 11px; }
+.nav-drop-menu { display: flex; flex-direction: column; gap: 2px; }
+.nav-drop-item { min-height: 40px; padding-left: 44px; font-size: 14px; }
+@media (min-width: 768px) {
+  .nav-drop { position: relative; }
+  .nav-drop > summary[aria-current="true"] { background: #fff; color: var(--navy); font-weight: 700; }
+  .nav-drop-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 160px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(20, 28, 45, .18); }
+  .nav-drop-menu .nav-item { padding: 6px 12px; color: var(--text); white-space: nowrap; }
+  .nav-drop-menu .nav-item:hover { background: var(--hover); }
+  .nav-drop-menu .nav-item[aria-current="page"] { background: var(--active); color: var(--navy); }
+}
+
+/* 일반 모드의 전략 페이지(그림만): 그림을 화면 높이에 맞춰 줄여 스크롤 바가 생기지 않게 한다. 관리자 모드는 그대로 스크롤 */
+html:not(.is-admin) body:has(.business) .content { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 16px 24px; }
+html:not(.is-admin) .business { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+html:not(.is-admin) .business .page-head { margin-bottom: 10px; }
+html:not(.is-admin) .business .page-title { font-size: 24px; }
+html:not(.is-admin) .business .bp-section:not(.kb-section) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+html:not(.is-admin) .business .bz-fish-wrap { flex: 1; min-height: 0; padding: 25px; } /* 그림의 상자와 영역 끝 사이 25px 이상 */
+html:not(.is-admin) .business .bz-fish { width: 100%; height: 100%; }
+@media (min-width: 768px) {
+  html:not(.is-admin) body:has(.business) .shell { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  html:not(.is-admin) body:has(.business) .shell { height: calc(100vh - 56px); height: calc(100dvh - 56px); min-height: 0; grid-template-rows: minmax(0, 1fr); }
+}
+.bz-row-sep { stroke: #a9b6ca; stroke-width: 2; }
+.bz-goal { font-size: 22px; fill: #1f3864; }
+
+/* Action 상세 내용: 입력 칸(관리자)과 Biz Plan에서 눌러 보는 창 */
+.kb-form textarea { padding: 8px 10px; border: 1px solid #c9d1de; border-radius: 6px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--text); background: #fff; resize: vertical; }
+.kb-form .kb-dlg-detail.is-off { display: none; }
+.bz-card[data-title], .bz-prod[data-title] { cursor: pointer; }
+.bz-prod[data-title]:hover .bz-plabel, .bz-prod[data-title]:focus-visible .bz-plabel { stroke: #1f3864; stroke-width: 3; }
+.bz-prod[data-title]:focus { outline: none; }
+.bz-dlg-body { margin: 14px 0 18px; }
+.bz-card[data-title]:hover .bz-box, .bz-card[data-title]:focus-visible .bz-box { stroke: #1f3864; stroke-width: 2.5; }
+.bz-card[data-title]:focus { outline: none; }
+.bz-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); }
+.bz-dialog::backdrop { background: rgba(31, 56, 100, .35); }
+.bz-dlg-body { font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+.bz-dlg-body > :first-child { margin-top: 0; }
+.bz-dlg-body > :last-child { margin-bottom: 0; }
+.bz-dlg-body p, .bz-dlg-body ul, .bz-dlg-body ol, .bz-dlg-body pre, .bz-dlg-body blockquote { margin: 0 0 10px; }
+.bz-dlg-body h3, .bz-dlg-body h4, .bz-dlg-body h5, .bz-dlg-body h6 { margin: 14px 0 6px; color: var(--navy); }
+.bz-dlg-body h3 { font-size: 17px; } .bz-dlg-body h4 { font-size: 15.5px; } .bz-dlg-body h5, .bz-dlg-body h6 { font-size: 15px; }
+.bz-dlg-body ul, .bz-dlg-body ol { padding-left: 22px; }
+.bz-dlg-body code { padding: 1px 5px; border-radius: 4px; background: #eef2f7; font-size: .92em; }
+.bz-dlg-body pre { padding: 10px 12px; border-radius: 8px; background: #eef2f7; overflow-x: auto; }
+.bz-dlg-body pre code { padding: 0; background: none; }
+.bz-dlg-body blockquote { padding: 2px 0 2px 12px; border-left: 3px solid #c9d1de; color: var(--muted); }
+.bz-dlg-body hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+.bz-dlg-body a { color: #2f5597; text-decoration: underline; }
+.kb-form .kb-dlg-detail textarea { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-size: 13px; }
+
+/* Action 없이 Mission에 내용을 적는 페이지(kb-nosub): "+ Action"·개수·빈 목록을 감추고, 내용이 있는 Mission에 표시 */
+.kb-nosub .kb-add, .kb-nosub .kb-pcount, .kb-nosub .kb-list:empty { display: none; }
+.kb-nosub .kb-prod { cursor: pointer; }
+.kb-nosub .kb-prod[data-detail]:not([data-detail=""]) .kb-prod-name::after { content: "≡"; display: inline-block; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; background: #1f3864; color: #fff; font-size: 14px; line-height: 17px; text-align: center; vertical-align: middle; }
+.bz-note circle { fill: #1f3864; stroke: #fff; stroke-width: 2; }
+.bz-note path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Mission 순서 번호: 보드에서는 끌어서 옮기면 바로 다시 매겨진다 */
+.kb-board.kb-nosub { counter-reset: mission; }
+.kb-nosub .kb-prod { padding-left: 40px; }
+.kb-nosub .kb-prod::after { counter-increment: mission; content: counter(mission); position: absolute; left: 2px; top: 7px; bottom: 7px; width: 28px; display: flex; align-items: center; justify-content: center; border-right: 1.5px solid color-mix(in srgb, var(--bc, #1f3864) 45%, transparent); color: var(--bc, #1f3864); font-size: 14px; font-weight: 800; }
+.bz-no line { stroke: #1f3864; stroke-opacity: .35; stroke-width: 1.5; }
+.bz-no text { font-size: 16px; font-weight: 800; fill: #1f3864; }
+.bz-prod:has(.bz-plabel[data-border]) .bz-no line { stroke: #fff; stroke-opacity: .65; }
+.bz-prod:has(.bz-plabel[data-border]) .bz-no text { fill: #fff; }
