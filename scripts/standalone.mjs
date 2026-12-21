@@ -24,14 +24,14 @@ let h = read(`dist/${id}.html`);
 h = h.replace(/<header class="topbar">[\s\S]*?<\/header>\s*/, '');
 h = h.replace(/<aside class="sidebar"[\s\S]*?<\/aside>\s*<div class="backdrop" hidden><\/div>\s*/, '');
 h = h.replace(/<script>document\.documentElement\.classList\.add\('is-local-edit'\)[\s\S]*?<\/script>/, '');
-h = h.replace(/<link rel="stylesheet" href="assets\/css\/style.css">/, () => `<style>${read('assets/css/style.css')}
+h = h.replace(/<link rel="stylesheet" href="assets\/css\/style.css(?:\?v=\w+)?">/, () => `<style>${read('assets/css/style.css')}
 .shell{display:block}.content{max-width:none}
 body .mode-toggle{position:fixed;top:10px;right:14px;z-index:20;margin:0;padding:8px 12px;background:#fff;color:#1f3864;border:1px solid #8aa0c8;box-shadow:0 2px 8px rgba(31,42,68,.15)}
 .is-admin .content{padding-top:16px}
 .is-admin .business .bz-fish-wrap{height:calc(100vh - 150px);min-height:420px;padding:25px}
 .is-admin .business .bz-fish{width:100%;height:100%}</style>`);
-h = h.replace(/<script src="assets\/js\/menu.js" defer><\/script>/, '');
-h = h.replace(/<script src="assets\/js\/business.js" defer><\/script>/, '');
+h = h.replace(/<script src="assets\/js\/menu.js(?:\?v=\w+)?" defer><\/script>/, '');
+h = h.replace(/<script src="assets\/js\/business.js(?:\?v=\w+)?" defer><\/script>/, '');
 
 // 저장해 둔 보드·그림 복원 → 모드 표시 → 모드 버튼 → "적용" 처리 (business.js보다 먼저 실행된다)
 const boot = `<script>(() => {

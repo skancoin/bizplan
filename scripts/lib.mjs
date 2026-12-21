@@ -1,6 +1,7 @@
 // data/site.json, data/pages/*.json  →  dist/*.html 변환 로직 (build.mjs, dev.mjs가 함께 사용)
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { renderPageContent } from './pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -172,6 +173,7 @@ export async function buildAll({ extraHead = '' } = {}) {
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
 
+  const assetVersion = crypto.createHash('sha1').update(fs.readdirSync(ASSETS, { recursive: true }).filter((f) => /\.(css|js)$/.test(f)).sort().map((f) => fs.readFileSync(path.join(ASSETS, f))).join('\n')).digest('hex').slice(0, 10);
   for (const page of pages) {
     const nav = renderNav(site.items, page.id);
     const docTitle = [...new Set([page.title, site.title, 'LORDIN'].filter(Boolean))].join(' · ');
@@ -185,7 +187,8 @@ export async function buildAll({ extraHead = '' } = {}) {
       .replace('{{nav}}', () => nav)
       .replace('{{content}}', () => content)
       .replace('</head>', () => `${extraHead}</head>`);
-    fs.writeFileSync(path.join(tmp, page.file), html);
+    // CSS·JS 주소 끝에 내용 지문(?v=)을 붙여, 파일이 바뀌면 모바일·브라우저가 옛 캐시를 쓰지 않고 새로 받게 한다
+    fs.writeFileSync(path.join(tmp, page.file), html.replace(/(assets\/(?:css|js)\/[\w.-]+\.(?:css|js))"/g, `$1?v=${assetVersion}"`));
   }
   copyDir(ASSETS, path.join(tmp, 'assets'));
 
