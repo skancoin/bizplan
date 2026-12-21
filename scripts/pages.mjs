@@ -144,7 +144,7 @@ function bzMobileList(cols, products, hideColName = false, withGuide = false) {
   return `${guide}<div class="bz-mlist" aria-label="Mission 목록">${groups.map((g) => `
             <section class="bz-mgroup">
               ${hideColName ? '' : `<h3 class="bz-mhead">${escapeHtml(g.c)}</h3>`}
-              <ol class="bz-mol">${g.ps.map((p) => `<li class="bz-mitem" tabindex="0" role="button" data-title="${escapeHtml(p.no + '. ' + p.name)}" data-detail="${detailAttr(p.detail)}"${p.important ? ' data-important="1"' : ''}><span class="bz-mno">${p.no}</span><span class="bz-mname">${escapeHtml(p.name)}</span><span class="bz-mbadges">${String(p.border || '').split(' ').filter((v) => BADGE[v]).map((v) => `<i data-b="${v}">${BADGE[v]}</i>`).join('')}</span></li>`).join('')}</ol>
+              <ol class="bz-mol">${g.ps.map((p) => `<li class="bz-mitem" tabindex="0" role="button" data-title="${escapeHtml(p.no + '. ' + p.name)}" data-detail="${detailAttr(p.detail)}"${p.important ? ' data-important="1"' : ''}><span class="bz-mno">${p.no}</span><span class="bz-mname">${escapeHtml(p.name)}</span>${String(p.detail || '').trim() ? '<span class="bz-mmore" title="작성된 내용이 있습니다">내용</span>' : ''}<span class="bz-mbadges">${String(p.border || '').split(' ').filter((v) => BADGE[v]).map((v) => `<i data-b="${v}">${BADGE[v]}</i>`).join('')}</span></li>`).join('')}</ol>
             </section>`).join('')}</div>`;
 }
 

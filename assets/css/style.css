@@ -620,3 +620,10 @@ body:has(.vision) .content { display: flex; align-items: center; justify-content
   .bz-mempty { display: block; margin: 0; padding: 12px 16px 20px; background: #e8edf3; font-size: 14px; color: var(--muted, #5b6577); }
   .home-section > .bz-mguide { background: transparent; padding: 0 0 12px; }
 }
+
+/* 휴대폰 목록: 작성된 내용이 있는 Mission에 "내용" 표시 (누르면 내용 창) */
+.bz-mmore { display: none; }
+@media (max-width: 767px) {
+  .bz-mmore { display: inline-flex; flex: none; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; }
+  .bz-mitem[data-important] .bz-mmore { background: #d64545; }
+}
