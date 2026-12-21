@@ -627,3 +627,10 @@ body:has(.vision) .content { display: flex; align-items: center; justify-content
   .bz-mmore { display: inline-flex; flex: none; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; }
   .bz-mitem[data-important] .bz-mmore { background: #d64545; }
 }
+
+/* 휴대폰: Vision 단계 목록을 1단계 → 3단계 순으로 보여 준다 (PC는 3단계가 위, 피라미드 높이와 맞춤) */
+@media (max-width: 767px) {
+  .vision-stages { display: flex; flex-direction: column-reverse; }
+  .vision-stage:last-child { border-bottom: 0; }
+  .vision-stage:first-child { border-bottom: 1px solid var(--line); }
+}
