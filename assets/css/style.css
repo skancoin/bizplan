@@ -586,3 +586,9 @@ body:has(.vision) .content { display: flex; align-items: center; justify-content
 .vision-main { gap: 120px; } /* 피라미드와 단계 설명 사이를 조금 더 벌린다 */
 @media (max-width: 1100px) { .vision-main { gap: 72px; } }
 @media (max-width: 900px) { .vision-main { gap: 32px; } }
+
+/* 휴대폰 위쪽 바: 새로고침(↻) 버튼 */
+.topbar-right { display: flex; align-items: center; }
+.refresh-button { width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; color: var(--navy); }
+.refresh-button.spin { animation: bz-spin .6s linear infinite; }
+@keyframes bz-spin { to { transform: rotate(360deg); } }

@@ -158,3 +158,27 @@ document.addEventListener('DOMContentLoaded', () => {
     open(card);
   });
 })();
+
+// 휴대폰: 위쪽 바에 새로고침(↻) 버튼. 당겨서 새로고침이 안 되는 환경(앱 안 브라우저 등)에서 최신 화면을 받는다
+document.addEventListener('DOMContentLoaded', () => {
+  const bar = document.querySelector('.topbar');
+  const menuBtn = document.querySelector('.menu-button');
+  if (!bar || !menuBtn) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'refresh-button';
+  btn.setAttribute('aria-label', '새로고침');
+  btn.textContent = '↻';
+  btn.addEventListener('click', async () => {
+    btn.classList.add('spin');
+    try { if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch (e) { /* 무시 */ }
+    // 주소에 시각을 붙여 브라우저가 저장해 둔 옛 화면 대신 새로 받게 한다
+    const url = new URL(location.href);
+    url.searchParams.set('r', Date.now());
+    location.replace(url.toString());
+  });
+  const right = document.createElement('div');
+  right.className = 'topbar-right';
+  menuBtn.replaceWith(right);
+  right.append(btn, menuBtn);
+});
