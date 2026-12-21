@@ -354,7 +354,7 @@ img { max-width: 100%; }
 .kb-prod .kb-add { margin-top: 8px; }
 .kb-add-prod { display: none; width: 100%; margin-top: 12px; padding: 7px; border: 1px dashed var(--kb-c); border-radius: 8px; background: transparent; color: var(--kb-c); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .is-admin .kb-add-prod { display: block; }
-/* 제품배치 가로 (월별 전략): "+ 제품"은 Action 바로 밑(열 머리글 위), 제품은 옆으로 쌓인다 */
+/* 제품배치 가로: "+ 제품"은 Action 바로 밑(열 머리글 위), 제품은 옆으로 쌓인다 */
 .kb-wide { grid-template-columns: minmax(0, 1fr) !important; overflow-x: hidden; }
 .kb-wide .kb-col { display: flex; flex-direction: column; min-width: 0; }
 .kb-wide .kb-add-prod { order: -1; width: auto; align-self: flex-start; margin: 0 0 12px; padding: 7px 18px; }
@@ -576,3 +576,13 @@ html:not(.is-admin) .business .bz-fish { width: 100%; height: 100%; }
 .bz-dlg-body li > ul, .bz-dlg-body li > ol { margin: 4px 0 0; }
 .bz-dlg-body ol ol { list-style-type: lower-alpha; } /* 번호 목록의 하위 항목은 a, b, c */
 .bz-dlg-body ol ol ol { list-style-type: lower-roman; }
+
+/* Vision 2036: 제목·피라미드·단계 목록을 화면 가운데에 둔다 */
+body:has(.vision) .content { display: flex; align-items: center; justify-content: center; }
+.vision { width: 100%; max-width: 1120px; margin: 0 auto; }
+.vision .page-head { text-align: center; }
+.vision-main { justify-content: center; margin-top: 40px; }
+.vision-figure img { margin-left: 0; }
+.vision-main { gap: 120px; } /* 피라미드와 단계 설명 사이를 조금 더 벌린다 */
+@media (max-width: 1100px) { .vision-main { gap: 72px; } }
+@media (max-width: 900px) { .vision-main { gap: 32px; } }

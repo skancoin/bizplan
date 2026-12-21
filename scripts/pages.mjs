@@ -133,9 +133,9 @@ function bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabe
           </div>`;
 }
 
-function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, labelIn = false, noCircle = false, noLabel = false, row = null, endLabel = '') {
+function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, labelIn = false, noCircle = false, noLabel = false, row = null, endLabel = '', single = false) {
   // 열이 하나뿐이고 열 이름이 없으면, Mission이 많을 때 여러 줄의 등뼈로 접어 그림과 글씨를 크게 유지한다
-  if (!row && (cols.length > 1 || (noLabel && products.length > BZ.PER_ROW))) return bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabel, endLabel);
+  if (!row && !single && (cols.length > 1 || (noLabel && products.length > BZ.PER_ROW))) return bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabel, endLabel);
   const onRight = (k) => alt && k % 2 === 1; // 잔가시 번갈아: 짝수 번째는 왼쪽, 홀수 번째는 오른쪽
   const plain = byProduct === 'plain'; // 제품색: 없음 → 색 없이 연한 회청색 상자에 어두운 글자
   const prodColor = (p, fallback) => (plain ? '#e8edf3' : byProduct ? BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length] : fallback);
@@ -300,7 +300,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
   if (ctx.diagramOnly) { // 첫 화면 Dashboard: Biz Plan 그림만 (Action 보드 없이)
     return `          <section class="bp-section" aria-label="${escapeHtml(title)} Biz Plan">
             <header class="bp-section-head"><h3 class="bp-section-title">${escapeHtml(title)}</h3></header>
-            ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '')}
+            ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}
           </section>`;
   }
   const H = ctx.nested ? 'h2' : 'h1';
@@ -331,7 +331,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
 
         <section class="bp-section" aria-labelledby="bz-fish-title">
           <header class="bp-section-head"><h2 class="bp-section-title" id="bz-fish-title">Biz Plan</h2></header>
-          ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '')}
+          ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}
         </section>
 
         <section class="bp-section kb-section" aria-labelledby="bz-kanban-title">
