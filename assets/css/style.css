@@ -592,3 +592,31 @@ body:has(.vision) .content { display: flex; align-items: center; justify-content
 .refresh-button { width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; color: var(--navy); }
 .refresh-button.spin { animation: bz-spin .6s linear infinite; }
 @keyframes bz-spin { to { transform: rotate(360deg); } }
+
+/* 휴대폰: 피시본 대신 Mission 목록을 보여 준다 (PC·태블릿은 목록 숨김) */
+.bz-mlist { display: none; }
+@media (max-width: 767px) {
+  .bz-fish-wrap { display: none; }
+  .bz-mlist { display: block; padding: 8px 16px 18px; background: #e8edf3; }
+  .bz-mgroup + .bz-mgroup { margin-top: 18px; }
+  .bz-mhead { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--navy); }
+  .bz-mol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .bz-mitem { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 48px; background: transparent; border: 2.5px solid #8a93a3; border-radius: 12px; color: #1f2a44; cursor: pointer; }
+  .bz-mitem[data-important] { background: #fde3e3; }
+  .bz-mno { flex: none; min-width: 22px; font-weight: 800; color: var(--navy); }
+  .bz-mname { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .bz-mbadges { display: flex; gap: 4px; flex: none; }
+  .bz-mbadges i { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1.5px solid var(--b, #8a93a3); color: var(--b, #8a93a3); font-style: normal; font-size: 12px; font-weight: 800; }
+  .bz-mbadges i[data-b="red"] { --b: #d64545; } .bz-mbadges i[data-b="blue"] { --b: #2f5597; } .bz-mbadges i[data-b="gray"] { --b: #8a93a3; }
+  /* 휴대폰 일반 화면: 그림 칸을 화면 높이에 맞추던 규칙을 풀어 목록이 길어도 아래로 스크롤된다 */
+  html:not(.is-admin) body:has(.business) .shell { height: auto; min-height: calc(100dvh - 56px); }
+  html:not(.is-admin) .business .bp-section:not(.kb-section) { display: block; }
+}
+
+/* 휴대폰 안내 문구 (PC에서는 숨김) */
+.bz-mguide, .bz-mempty { display: none; }
+@media (max-width: 767px) {
+  .bz-mguide { display: block; margin: 0; padding: 12px 16px 4px; background: #e8edf3; font-size: 13px; line-height: 1.5; color: var(--muted, #5b6577); }
+  .bz-mempty { display: block; margin: 0; padding: 12px 16px 20px; background: #e8edf3; font-size: 14px; color: var(--muted, #5b6577); }
+  .home-section > .bz-mguide { background: transparent; padding: 0 0 12px; }
+}

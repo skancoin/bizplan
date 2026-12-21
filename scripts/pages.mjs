@@ -133,6 +133,21 @@ function bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabe
           </div>`;
 }
 
+// 휴대폰 안내 문구: 피시본 그림 대신 목록으로 보여 준다는 설명 (휴대폰에서만 보인다. 피시본이 있는 페이지마다 넣는다)
+const BZ_MOBILE_GUIDE = '<p class="bz-mguide">휴대폰에서는 피시본 다이어그램 대신 Mission 목록으로 보여 드립니다. 피시본 그림은 PC 화면에서 볼 수 있습니다.</p>';
+
+// 휴대폰용 Mission 목록: 열(연도 등)마다 번호·이름·담당 표시(사·전·관)를 세로로 쌓는다. 피시본은 휴대폰에서 숨긴다 (CSS). 누르면 내용 창이 열린다 (menu.js)
+function bzMobileList(cols, products, hideColName = false, withGuide = false) {
+  const groups = cols.map((c) => ({ c, ps: products.filter((p) => p.col === c) })).filter((g) => g.ps.length);
+  const guide = withGuide ? BZ_MOBILE_GUIDE : '';
+  if (!groups.length) return withGuide ? `${guide}<p class="bz-mempty">등록된 Mission이 없습니다.</p>` : '';
+  return `${guide}<div class="bz-mlist" aria-label="Mission 목록">${groups.map((g) => `
+            <section class="bz-mgroup">
+              ${hideColName ? '' : `<h3 class="bz-mhead">${escapeHtml(g.c)}</h3>`}
+              <ol class="bz-mol">${g.ps.map((p) => `<li class="bz-mitem" tabindex="0" role="button" data-title="${escapeHtml(p.no + '. ' + p.name)}" data-detail="${detailAttr(p.detail)}"${p.important ? ' data-important="1"' : ''}><span class="bz-mno">${p.no}</span><span class="bz-mname">${escapeHtml(p.name)}</span><span class="bz-mbadges">${String(p.border || '').split(' ').filter((v) => BADGE[v]).map((v) => `<i data-b="${v}">${BADGE[v]}</i>`).join('')}</span></li>`).join('')}</ol>
+            </section>`).join('')}</div>`;
+}
+
 function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, labelIn = false, noCircle = false, noLabel = false, row = null, endLabel = '', single = false) {
   // 열이 하나뿐이고 열 이름이 없으면, Mission이 많을 때 여러 줄의 등뼈로 접어 그림과 글씨를 크게 유지한다
   if (!row && !single && (cols.length > 1 || (noLabel && products.length > BZ.PER_ROW))) return bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabel, endLabel);
@@ -300,7 +315,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
   if (ctx.diagramOnly) { // 첫 화면 Dashboard: Biz Plan 그림만 (Action 보드 없이)
     return `          <section class="bp-section" aria-label="${escapeHtml(title)} Biz Plan">
             <header class="bp-section-head"><h3 class="bp-section-title">${escapeHtml(title)}</h3></header>
-            ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}
+            ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}${noSub && useProd ? bzMobileList(cols, products, info['열이름'] === '없음') : ''}
           </section>`;
   }
   const H = ctx.nested ? 'h2' : 'h1';
@@ -331,7 +346,7 @@ function renderBusiness(wb, info, label, ctx = {}) {
 
         <section class="bp-section" aria-labelledby="bz-fish-title">
           <header class="bp-section-head"><h2 class="bp-section-title" id="bz-fish-title">Biz Plan</h2></header>
-          ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}
+          ${bzFishbone(cols, cards, products, plainProd ? 'plain' : byProduct, info['잔가시'] === '없음' ? 'none' : info['잔가시'] === '번갈아', info['열이름'] === '백본안', info['원'] === '없음', info['열이름'] === '없음', null, info['끝표시'] ?? '', info['백본'] === '1개')}${noSub && useProd ? bzMobileList(cols, products, info['열이름'] === '없음', true) : ''}
         </section>
 
         <section class="bp-section kb-section" aria-labelledby="bz-kanban-title">
@@ -433,6 +448,7 @@ const RENDERERS = {
         parts.push(`
         <section class="home-section" aria-label="${escapeHtml(r['제목'])}">
           <header class="page-head"><h2 class="page-title">${escapeHtml(r['제목'])}</h2></header>
+          ${BZ_MOBILE_GUIDE}
 ${figs.join('\n')}
         </section>`);
         continue;

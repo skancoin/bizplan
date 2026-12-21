@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Biz Plan의 상자를 누르면 창으로 보여 준다: Action은 상세 내용, Mission(잔가시: 없음)은 적어 둔 내용 (일반·관리자 모드 모두, 읽기 전용)
 (() => {
-  const ITEM = '.bz-card[data-title], .bz-prod[data-title]';
+  const ITEM = '.bz-card[data-title], .bz-prod[data-title], .bz-mitem[data-title]';
   if (!document.querySelector(ITEM)) return;
   // 마크다운 → 화면 요소 (글자는 textContent로만 넣어 스크립트가 끼어들 수 없다). 제목(#), 굵게, 기울임, 취소선, `코드`, 목록, 번호 목록, 인용, 구분선, 코드 블록, 링크
   const el = (tag, parent, text) => { const n = document.createElement(tag); if (text != null) n.textContent = text; parent.appendChild(n); return n; };
