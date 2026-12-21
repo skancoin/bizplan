@@ -55,23 +55,34 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!document.querySelector(ITEM)) return;
   // 마크다운 → 화면 요소 (글자는 textContent로만 넣어 스크립트가 끼어들 수 없다). 제목(#), 굵게, 기울임, 취소선, `코드`, 목록, 번호 목록, 인용, 구분선, 코드 블록, 링크
   const el = (tag, parent, text) => { const n = document.createElement(tag); if (text != null) n.textContent = text; parent.appendChild(n); return n; };
-  const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*|__[^_]+__)|(~~[^~]+~~)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[[^\]]+\]\([^)\s]+\))/;
+  // Slack 마크다운(mrkdwn): *굵게* _기울임_ ~취소선~ `코드`, ```코드 블록```, > 인용, - 또는 • 목록, 1. 번호 목록, <https://주소|글자> 링크 (제목·표·구분선은 Slack에 없다)
+  const INLINE = /(`[^`\n]+`)|(<(?:https?:\/\/|mailto:)[^>|\s]+(?:\|[^>]*)?>)|(https?:\/\/[^\s<>]+)|(\*[^*\s][^*\n]*\*)|(_[^_\s][^_\n]*_)|(~[^~\s][^~\n]*~)/;
   function inline(text, parent) {
+    let prev = '';
     for (let rest = text; rest;) {
       const m = INLINE.exec(rest);
       if (!m) { parent.append(rest); return; }
-      if (m.index) parent.append(rest.slice(0, m.index));
+      const before = m.index ? rest.slice(0, m.index) : '';
       const t = m[0];
-      if (m[1]) el('code', parent, t.slice(1, -1));
-      else if (m[2]) inline(t.slice(2, -2), el('strong', parent));
-      else if (m[3]) inline(t.slice(2, -2), el('del', parent));
-      else if (m[4]) inline(t.slice(1, -1), el('em', parent));
-      else {
-        const [, label, url] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t);
-        if (/^(https?:\/\/|mailto:)/i.test(url)) { // 그 밖의 주소(javascript: 등)는 링크로 만들지 않는다
-          const a = el('a', parent); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; inline(label, a);
-        } else parent.append(t);
+      const last = (before || prev).slice(-1);
+      // 글자 중간의 * _ ~ 는 서식이 아니다 (예: snake_case_name)
+      if ((m[4] || m[5] || m[6]) && /[0-9A-Za-z가-힣]/.test(last)) {
+        parent.append(before + t[0]);
+        prev = t[0];
+        rest = rest.slice(m.index + 1);
+        continue;
       }
+      if (before) parent.append(before);
+      if (m[1]) el('code', parent, t.slice(1, -1));
+      else if (m[2]) {
+        const [, url, label] = /^<([^|>]+)(?:\|([^>]*))?>$/.exec(t);
+        const a = el('a', parent); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label || url.replace(/^mailto:/i, '');
+      } else if (m[3]) {
+        const a = el('a', parent); a.href = t; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t;
+      } else if (m[4]) inline(t.slice(1, -1), el('strong', parent));
+      else if (m[5]) inline(t.slice(1, -1), el('em', parent));
+      else inline(t.slice(1, -1), el('del', parent));
+      prev = t.slice(-1);
       rest = rest.slice(m.index + t.length);
     }
   }
@@ -95,18 +106,29 @@ document.addEventListener('DOMContentLoaded', () => {
         el('code', el('pre', root), code.join('\n'));
         i++;
       } else if (!line.trim()) { flush(); i++; }
-      else if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) { flush(); inline(m[2], el('h' + Math.min(m[1].length + 2, 6), root)); i++; }
-      else if (/^(-{3,}|\*{3,})\s*$/.test(line)) { flush(); el('hr', root); i++; }
       else if (/^>\s?/.test(line)) {
         flush();
         const q = [];
         for (; i < lines.length && /^>\s?/.test(lines[i]); i++) q.push(lines[i].replace(/^>\s?/, ''));
         markdown(q.join('\n'), el('blockquote', root));
-      } else if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) {
+      } else if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
         flush();
-        const ordered = /^\s*\d/.test(line);
-        const list = el(ordered ? 'ol' : 'ul', root);
-        for (; i < lines.length && (m = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/.exec(lines[i])); i++) inline(m[1], el('li', list));
+        // 앞에 공백(탭)을 더 넣으면 하위 항목: 들여쓴 만큼 안쪽 목록이 된다. 목록 종류(• / 1.)가 바뀌면 새 목록
+        const items = [];
+        for (; i < lines.length && (m = /^(\s*)(?:([-*•])|(\d+[.)]))\s+(.*)$/.exec(lines[i])); i++) items.push({ ind: m[1].replace(/\t/g, '    ').length, ord: !!m[3], text: m[4] });
+        const stack = [];
+        for (const it of items) {
+          let top;
+          while ((top = stack.at(-1)) && (it.ind < top.ind || (it.ind === top.ind && it.ord !== top.ord))) stack.pop();
+          top = stack.at(-1);
+          if (!top || it.ind > top.ind) {
+            top = { ind: it.ind, ord: it.ord, li: null };
+            top.list = el(it.ord ? 'ol' : 'ul', stack.length ? stack.at(-1).li : root);
+            stack.push(top);
+          }
+          top.li = el('li', top.list);
+          inline(it.text, top.li);
+        }
       } else { para.push(line); i++; }
     }
     flush();

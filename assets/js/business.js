@@ -159,6 +159,24 @@
   let job = null;
   const noSub = board.classList.contains('kb-nosub'); // Action 없이 Mission에 내용을 적는 페이지
   dlg.querySelector('.kb-cancel').addEventListener('click', () => dlg.close());
+  // 내용 입력창: Tab = 들여쓰기(하위 항목), Shift+Tab = 내어쓰기 (담당으로 넘어가지 않는다). 여러 줄을 고르면 줄마다 적용. 키보드로 빠져나오려면 Esc 다음 Tab
+  const detailBox = form.elements.detail;
+  let tabFree = false;
+  detailBox.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { tabFree = true; return; }
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) { tabFree = false; return; }
+    if (tabFree) { tabFree = false; return; }
+    e.preventDefault();
+    const v = detailBox.value, st = detailBox.selectionStart, en = detailBox.selectionEnd;
+    const ls = v.lastIndexOf('\n', st - 1) + 1; // 첫 줄의 시작
+    if (st === en && !e.shiftKey) { detailBox.setRangeText('  ', st, en, 'end'); return; }
+    const block = v.slice(ls, en);
+    const out = block.split('\n').map((l) => (e.shiftKey ? l.replace(/^( {1,2}|\t)/, '') : '  ' + l)).join('\n');
+    detailBox.setRangeText(out, ls, en, 'preserve');
+    const d = out.length - block.length;
+    const firstDelta = e.shiftKey ? Math.max(-2, -(block.match(/^( {1,2}|\t)/)?.[0].length ?? 0)) : 2;
+    detailBox.setSelectionRange(Math.max(ls, st + firstDelta), en + d);
+  });
   function openDialog(next, { title, ok, text = '', border = '', detail = '', important = false }) {
     job = next;
     const max = job.kind === 'product' ? MAX_PROD : MAX_CARD;
