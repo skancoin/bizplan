@@ -162,6 +162,23 @@
   // 내용 입력창: Tab = 들여쓰기(하위 항목), Shift+Tab = 내어쓰기 (담당으로 넘어가지 않는다). 여러 줄을 고르면 줄마다 적용. 키보드로 빠져나오려면 Esc 다음 Tab
   const detailBox = form.elements.detail;
   let tabFree = false;
+  // Shift+Enter: 지금 줄이 목록(•, -, *, 1.)이면 같은 종류·같은 들여쓰기의 다음 항목을 이어 쓴다 (번호는 1씩 늘린다). 빈 항목에서 누르면 목록을 끝낸다
+  detailBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    const v = detailBox.value, st = detailBox.selectionStart, en = detailBox.selectionEnd;
+    const ls = v.lastIndexOf('\n', st - 1) + 1;
+    const nl = v.indexOf('\n', en);
+    const le = nl < 0 ? v.length : nl;
+    const m = /^(\s*)([-*•]|\d+)([.)]?)\s+(.*)$/.exec(v.slice(ls, le)) || /^(\s*)([-*•])()\s*$/.exec(v.slice(ls, le));
+    if (!m || (/^\d+$/.test(m[2]) && !m[3])) return; // 목록 줄이 아니면 그냥 줄바꿈
+    e.preventDefault();
+    if (!(m[4] ?? '').trim() && st === en && st >= le) { // 비어 있는 항목: 표시를 지우고 목록을 끝낸다
+      detailBox.setRangeText('', ls, le, 'end');
+      return;
+    }
+    const mark = /^\d+$/.test(m[2]) ? (Number(m[2]) + 1) + m[3] : m[2];
+    detailBox.setRangeText('\n' + m[1] + mark + ' ', st, en, 'end');
+  });
   detailBox.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { tabFree = true; return; }
     if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) { tabFree = false; return; }
@@ -169,7 +186,9 @@
     e.preventDefault();
     const v = detailBox.value, st = detailBox.selectionStart, en = detailBox.selectionEnd;
     const ls = v.lastIndexOf('\n', st - 1) + 1; // 첫 줄의 시작
-    if (st === en && !e.shiftKey) { detailBox.setRangeText('  ', st, en, 'end'); return; }
+    const le0 = v.indexOf('\n', st) < 0 ? v.length : v.indexOf('\n', st);
+    const onList = /^\s*([-*•]|\d+[.)])\s/.test(v.slice(ls, le0)); // 목록 줄에서는 커서가 어디에 있든 줄 전체를 들여쓴다
+    if (st === en && !e.shiftKey && !onList) { detailBox.setRangeText('  ', st, en, 'end'); return; }
     const block = v.slice(ls, en);
     const out = block.split('\n').map((l) => (e.shiftKey ? l.replace(/^( {1,2}|\t)/, '') : '  ' + l)).join('\n');
     detailBox.setRangeText(out, ls, en, 'preserve');
