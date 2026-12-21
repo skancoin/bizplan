@@ -106,8 +106,8 @@ function bzRows(cols, cards, products, byProduct, alt, labelIn, noCircle, noLabe
   // 열이 여럿이면 열 하나가 한 줄, 열이 하나면 Mission PER_ROW개가 한 줄
   const chunks = [];
   if (cols.length > 1) cols.forEach((col, ci) => chunks.push({ cols: [col], ci, cards: cards.filter((c) => c.col === col), products: products.filter((p) => p.col === col) }));
-  else for (let i = 0; i < products.length; i += BZ.PER_ROW) {
-    const list = products.slice(i, i + BZ.PER_ROW);
+  else for (let i = 0, per = Math.max(BZ.PER_ROW, Math.ceil(products.length / 2)); i < products.length; i += per) { // 등뼈는 최대 2줄: Mission이 많아지면 줄마다 더 담는다
+    const list = products.slice(i, i + per);
     const names = new Set(list.map((p) => p.name));
     chunks.push({ cols, ci: 0, products: list, cards: cards.filter((c) => (c.product ? names.has(c.product) : i === 0)) });
   }
@@ -199,7 +199,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
     let lastBx = x - 40; // 앞 가시의 위치: 다음 가시는 위·아래 번갈아 이보다 오른쪽에 붙어 지그재그가 된다
     const cur = [x + 30, x + 30]; // 위·아래 줄에서 다음 가시가 놓일 수 있는 가장 왼쪽 자리
     items.forEach((it, i) => {
-      it.lane = i % 2; // 0 = 위, 1 = 아래
+      it.lane = noSub ? (i < Math.ceil(items.length / 2) ? 0 : 1) : i % 2; // 0 = 위, 1 = 아래 (잔가시 없음: 등뼈 위를 먼저 다 채우고 아래를 채운다)
       let L, R;
       if (it.kind === 'card') {
         const w = boxW(it.c.text);
@@ -215,7 +215,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
         L = Math.max(it.labelW / 2 + it.shift, subMax + 14 + it.shift);
         R = Math.max(0, it.labelW / 2 - it.shift, subMaxR ? subMaxR + 14 : 0);
       }
-      it.bx = Math.max(cur[it.lane] + L, lastBx + BZ.STEP);
+      it.bx = Math.max(cur[it.lane] + L, noSub ? 0 : lastBx + BZ.STEP);
       lastBx = it.bx;
       cur[it.lane] = it.bx + R + 16;
     });

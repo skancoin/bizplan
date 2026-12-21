@@ -53,6 +53,7 @@
 
   // ── 적용: 화면의 보드를 통째로 저장하고, 새로 고쳐 Biz Plan을 다시 그린다 ──
   async function apply() {
+    if (window.BIZPLAN_APPLY) return window.BIZPLAN_APPLY({ page, products: productsOf(), cards: cardsOf() }); // 파일 하나짜리 내보내기(scripts/standalone.mjs)에서는 이 브라우저에 저장
     const res = await fetch('/__business/kanban', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

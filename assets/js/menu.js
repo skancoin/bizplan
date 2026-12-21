@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'mode-toggle';
-  btn.textContent = admin ? '일반 모드로 보기' : '관리자 모드로 전환';
+  btn.textContent = admin ? '일반 모드로 보기' : '편집 모드로 전환';
   btn.addEventListener('click', () => {
     localStorage.setItem('bizplan-mode', admin ? 'view' : 'admin');
     location.reload();
