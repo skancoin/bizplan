@@ -53,7 +53,7 @@ const boot = `<script>(() => {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s) {
       board().innerHTML = s.board;
-      redraw([...document.querySelectorAll('.kb-prod')].map((p) => ({ col: p.closest('.kb-col').dataset.col, name: p.dataset.product, border: p.dataset.border || '', detail: p.dataset.detail || '' })),
+      redraw([...document.querySelectorAll('.kb-prod')].map((p) => ({ col: p.closest('.kb-col').dataset.col, name: p.dataset.product, border: p.dataset.border || '', detail: p.dataset.detail || '', important: p.dataset.important === '1' })),
         [...document.querySelectorAll('.kb-card')].map((c) => ({ col: c.closest('.kb-col').dataset.col, product: c.closest('.kb-list').dataset.product || '', text: c.dataset.text, detail: c.dataset.detail || '', border: '' })));
     }
   } catch (e) { localStorage.removeItem(KEY); }
@@ -67,7 +67,7 @@ const boot = `<script>(() => {
       x.addEventListener('click', () => {
         const box = document.createElement('div'), saved = JSON.parse(localStorage.getItem(KEY) || 'null');
         box.innerHTML = saved ? saved.board : board().innerHTML;
-        const data = { page: '${id}', products: [...box.querySelectorAll('.kb-prod')].map((p) => ({ col: p.closest('.kb-col').dataset.col, name: p.dataset.product, border: p.dataset.border || '', detail: p.dataset.detail || '' })),
+        const data = { page: '${id}', products: [...box.querySelectorAll('.kb-prod')].map((p) => ({ col: p.closest('.kb-col').dataset.col, name: p.dataset.product, border: p.dataset.border || '', detail: p.dataset.detail || '', important: p.dataset.important === '1' })),
           cards: [...box.querySelectorAll('.kb-card')].map((c) => ({ col: c.closest('.kb-col').dataset.col, product: c.closest('.kb-list').dataset.product || '', text: c.dataset.text, detail: c.dataset.detail || '' })) };
         const a = document.createElement('a'); a.download = '${id}-data.json'; a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.click();
       });

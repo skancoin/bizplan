@@ -405,7 +405,7 @@ img { max-width: 100%; }
 .kb-dlg-add { margin-right: auto; border-color: var(--navy) !important; color: var(--navy); font-weight: 700; }
 .kb-dlg-add[hidden] { display: none; }
 .kb-prod { position: relative; }
-.kb-prod[data-border]::before { position: absolute; right: -7px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bc); color: var(--bc); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; z-index: 1; }
+.kb-prod[data-border]::before { position: absolute; left: -7px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bc); color: var(--bc); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; z-index: 1; }
 .kb-prod[data-border="red"] { --bc: #d64545; box-shadow: inset 0 0 0 1.5px #d64545; } .kb-prod[data-border="blue"] { --bc: #2f5597; box-shadow: inset 0 0 0 1.5px #2f5597; } .kb-prod[data-border="gray"] { --bc: #8a93a3; box-shadow: inset 0 0 0 1.5px #8a93a3; }
 .kb-prod[data-border="red"]::before { content: "전"; } .kb-prod[data-border="blue"]::before { content: "사"; } .kb-prod[data-border="gray"]::before { content: "관"; }
 .bz-plabel[data-border="red"] { stroke: #d64545; stroke-width: 2.5; } .bz-plabel[data-border="blue"] { stroke: #2f5597; stroke-width: 2.5; } .bz-plabel[data-border="gray"] { stroke: #8a93a3; stroke-width: 2.5; }
@@ -530,3 +530,46 @@ html:not(.is-admin) .business .bz-fish { width: 100%; height: 100%; }
 .bz-no text { font-size: 16px; font-weight: 800; fill: #1f3864; }
 .bz-prod:has(.bz-plabel[data-border]) .bz-no line { stroke: #fff; stroke-opacity: .65; }
 .bz-prod:has(.bz-plabel[data-border]) .bz-no text { fill: #fff; }
+
+/* Biz Plan의 Mission 상자는 속이 비치는 투명색: 테두리는 회색, 글자는 어두운 색 */
+.bz-prod .bz-plabel, .bz-prod .bz-plabel[data-border] { fill: transparent !important; filter: none; stroke: #8a93a3; stroke-width: 2.5; } /* 테두리는 모두 회색 (전·사·관 표시의 글자와 원 테두리는 그대로) */
+.bz-prod .bz-prod-text, .bz-prod:has(.bz-plabel[data-border]) .bz-prod-text { fill: #1f2a44; }
+.bz-prod .bz-no text, .bz-prod:has(.bz-plabel[data-border]) .bz-no text { fill: #1f3864; }
+.bz-prod .bz-no line, .bz-prod:has(.bz-plabel[data-border]) .bz-no line { stroke: #1f3864; stroke-opacity: .35; }
+
+/* Mission 보드도 Biz Plan 그림과 같은 모양: 속이 비치는 투명색, 회색 테두리, 어두운 글자 (전·사·관 표시는 그대로) */
+.kb-board.kb-nosub .kb-prod, .kb-board.kb-nosub .kb-prod[data-border] { background: transparent; border: 2.5px solid #8a93a3; box-shadow: none; }
+.kb-board.kb-nosub .kb-prod .kb-prod-name { color: #1f2a44; }
+.kb-board.kb-nosub .kb-prod::after { color: #1f3864; border-right-color: rgba(31, 56, 100, .35); }
+
+/* 중요 표시: Mission 편집 창의 on/off 스위치. 켜면 상자 안쪽이 옅은 붉은색 (Biz Plan 그림과 Mission 보드 모두) */
+.kb-form .kb-dlg-important.is-off { display: none; }
+.kb-dlg-important { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--navy); }
+.kb-dlg-important input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kb-switch { position: relative; flex: none; width: 40px; height: 22px; border-radius: 11px; background: #c4cbd8; transition: background .15s; }
+.kb-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.kb-dlg-important input:checked + .kb-switch { background: #d64545; }
+.kb-dlg-important input:checked + .kb-switch::after { transform: translateX(18px); }
+.kb-dlg-important input:focus-visible + .kb-switch { outline: 2px solid var(--navy); outline-offset: 2px; }
+.bz-prod[data-important] .bz-plabel, .bz-prod[data-important] .bz-plabel[data-border] { fill: #fde3e3 !important; }
+.kb-board.kb-nosub .kb-prod[data-important], .kb-board.kb-nosub .kb-prod[data-important][data-border] { background: #fde3e3; }
+
+/* 담당(전·사·관) 여러 개: 상자 좌측 상단에 순서대로 나란히 */
+.kb-prod[data-border]::before { content: none !important; }
+.kb-badges { position: absolute; left: -7px; top: -9px; display: flex; gap: 4px; z-index: 1; pointer-events: none; }
+.kb-badges i { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1.5px solid var(--b, #8a93a3); color: var(--b, #8a93a3); font-style: normal; font-weight: 800; font-size: 11px; line-height: 15px; text-align: center; box-sizing: border-box; display: block; }
+.kb-badges i[data-b="red"] { --b: #d64545; } .kb-badges i[data-b="blue"] { --b: #2f5597; } .kb-badges i[data-b="gray"] { --b: #8a93a3; }
+.kb-bopt { position: relative; }
+.kb-bn { min-width: 14px; height: 14px; border-radius: 50%; background: var(--c, #555); color: #fff; font-size: 10px; line-height: 14px; text-align: center; }
+.kb-bn:empty { display: none; }
+.kb-form .kb-dlg-important { flex-direction: row !important; align-items: center; justify-content: flex-start; gap: 10px !important; }
+
+/* 중요 표시 ON: 붉은색 배경 + 흰 글자 (Biz Plan 그림과 Mission 보드 모두) */
+.bz-prod[data-important] .bz-plabel, .bz-prod[data-important] .bz-plabel[data-border] { fill: #d64545 !important; stroke: #d64545; }
+.bz-prod[data-important] .bz-prod-text, .bz-prod[data-important]:has(.bz-plabel[data-border]) .bz-prod-text { fill: #fff; }
+.bz-prod[data-important] .bz-no text, .bz-prod[data-important]:has(.bz-plabel[data-border]) .bz-no text { fill: #fff; }
+.bz-prod[data-important] .bz-no line, .bz-prod[data-important]:has(.bz-plabel[data-border]) .bz-no line { stroke: #fff; stroke-opacity: .65; }
+.kb-board.kb-nosub .kb-prod[data-important], .kb-board.kb-nosub .kb-prod[data-important][data-border] { background: #d64545; border-color: #d64545; }
+.kb-board.kb-nosub .kb-prod[data-important] .kb-prod-name, .kb-board.kb-nosub .kb-prod[data-important]::after { color: #fff; }
+.kb-board.kb-nosub .kb-prod[data-important]::after { border-right-color: rgba(255, 255, 255, .65); }
+.kb-board.kb-nosub .kb-prod[data-important] .kb-prod-del { color: #fff; }

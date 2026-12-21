@@ -77,9 +77,9 @@ function readBusiness(wb, label) {
       if (!cols.some((c) => c.name === r['열'])) { errors.push(`${where}: 열 "${r['열']}"이(가) "칸반열" 표에 없습니다.`); continue; }
       if (!r['제품']) { errors.push(`${where}: 제품 이름이 비어 있습니다.`); continue; }
       if (products.some((p) => p.col === r['열'] && p.name === r['제품'])) { errors.push(`${where}: 같은 열에 제품 "${r['제품']}"이(가) 두 번 있습니다.`); continue; }
-      const pb = r['테두리'] ?? '';
-      if (pb && !BORDER_NAMES[pb]) { errors.push(`${where}: 테두리는 붉은색·파란색·회색 중 하나여야 합니다.`); continue; }
-      products.push({ col: r['열'], name: r['제품'], detail: r['설명'] ?? '', border: BORDER_NAMES[pb] ?? '' });
+      const pbs = String(r['테두리'] ?? '').split(/[,\s]+/).filter(Boolean); // 담당은 쉼표로 3개까지 (적은 순서대로 표시)
+      if (pbs.some((x) => !BORDER_NAMES[x]) || pbs.length > 3 || new Set(pbs).size !== pbs.length) { errors.push(`${where}: 담당(테두리)은 붉은색·파란색·회색 중 서로 다른 것을 3개까지, 쉼표로 적어 주세요.`); continue; }
+      products.push({ col: r['열'], name: r['제품'], detail: r['설명'] ?? '', border: pbs.map((x) => BORDER_NAMES[x]).join(' '), important: r['중요'] === '예' });
     }
   }
   const cards = [];
@@ -140,7 +140,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
   const plain = byProduct === 'plain'; // 제품색: 없음 → 색 없이 연한 회청색 상자에 어두운 글자
   const prodColor = (p, fallback) => (plain ? '#e8edf3' : byProduct ? BZ.PROD_COLORS[products.indexOf(p) % BZ.PROD_COLORS.length] : fallback);
   const esc = escapeHtml;
-  const badge = (b, x, y) => (b ? `<g class="bz-badge" data-border="${b}"><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${BADGE[b]}</text></g>` : '');
+  const badge = (b, x, y) => String(b || '').split(' ').filter((v) => BADGE[v]).slice(0, 3).map((v, i) => `<g class="bz-badge" data-border="${v}"><circle cx="${x + i * 24}" cy="${y}" r="11"/><text x="${x + i * 24}" y="${y}" text-anchor="middle" dominant-baseline="central">${BADGE[v]}</text></g>`).join('');
   const boxW = (t) => Math.max(...wrapName(t).map((l) => [...l].length)) * 17 + 30;
   const boxH = (t) => BZ.BOX_H + (wrapName(t).length - 1) * LINE_H;
   const subLines = (t) => wrapName(t, 13);
@@ -178,7 +178,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
   const sameH = sized.length ? BZ.BOX_H + (Math.max(...sized.map((ls) => ls.length)) - 1) * LINE_H : 0;
   const labelH = (p) => sameH || BZ.BOX_H + (wrapName(p.name).length - 1) * LINE_H;
   const actsOf = (p) => (noSub ? [] : allActs(p));
-  const prodAttr = (p) => (noSub ? ` tabindex="0" role="button" data-title="${esc(shownName(p))}" data-detail="${detailAttr(p.detail)}"` : '');
+  const prodAttr = (p) => (noSub ? ` tabindex="0" role="button" data-title="${esc(shownName(p))}" data-detail="${detailAttr(p.detail)}"` : '') + (p.important ? ' data-important="1"' : ''); // 중요 Mission은 안쪽을 옅은 붉은색으로
   // 내용이 적힌 Mission은 상자 오른쪽 아래에 표시한다
   const note = (x, y) => `<g class="bz-note"><title>내용 있음</title><circle cx="${x}" cy="${y}" r="10"/><path d="M${x - 5} ${y - 4}h10M${x - 5} ${y}h10M${x - 5} ${y + 4}h6"/></g>`;
   const subExtra = Math.max(0, ...cards.map((c) => (subLines(c.text).length - 1) * SUB_LH));
@@ -206,7 +206,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
         L = w / 2 + 22; R = Math.max(0, w / 2 - 22);
       } else {
         it.Lb = prodLen(it.acts.length);
-        it.shift = it.Lb * 0.3;
+        it.shift = noSub ? 0 : it.Lb * 0.3; // 잔가시 없음(Mission만): 등뼈에 붙는 선은 사선이 아니라 반듯한 직선
         it.nameLines = wrapName(it.p.name);
         it.labelH = labelH(it.p);
         it.labelW = sameW || Math.max(...it.nameLines.map((l) => [...l].length)) * 17 + 38 + NO_W;
@@ -272,7 +272,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
         g.push(`<g class="bz-card"${it.p.border ? ` data-border="${it.p.border}"` : ''}${openAttr(a)}><title>${esc(`${a.col} · ${it.p.name} · ${a.text}`)}</title><line x1="${xb}" y1="${yy}" x2="${xb + sg * 14}" y2="${yy}" class="bz-bone"/><rect x="${rx}" y="${yy - h / 2}" width="${w}" height="${h}" rx="${BZ.SUB_H / 2}" class="bz-box" filter="url(#bz-neu)"/>${sl.map((ln, k2) => `<text x="${rx + w / 2}" y="${yy - (sl.length - 1) * SUB_LH / 2 + k2 * SUB_LH}" class="bz-sub-text" text-anchor="middle" dominant-baseline="central">${esc(ln)}</text>`).join('')}</g>`);
       });
       const ty0 = boxY + it.labelH / 2 - (it.nameLines.length - 1) * LINE_H / 2;
-      g.push(`<rect x="${ex - it.labelW / 2}" y="${boxY}" width="${it.labelW}" height="${it.labelH}" rx="${BZ.BOX_H / 2}" fill="${prodColor(it.p, color)}" class="bz-plabel"${it.p.border ? ` data-border="${it.p.border}"` : ''} filter="url(#bz-neu)"/>${it.nameLines.map((ln, k) => `<text x="${noSub ? ex - it.labelW / 2 + NO_W + 32 : ex}" y="${ty0 + k * LINE_H}" class="bz-prod-text${plain ? ' is-plain' : ''}" text-anchor="${noSub ? 'start' : 'middle'}" dominant-baseline="central">${esc(ln)}</text>`).join('')}${noSub ? numberCell(it.p.no, ex - it.labelW / 2, boxY, it.labelH) : ''}${badge(it.p.border, ex + it.labelW / 2 - 10, boxY + 4)}${noSub && it.p.detail ? note(ex + it.labelW / 2 - 10, boxY + it.labelH - 4) : ''}`);
+      g.push(`<rect x="${ex - it.labelW / 2}" y="${boxY}" width="${it.labelW}" height="${it.labelH}" rx="${BZ.BOX_H / 2}" fill="${prodColor(it.p, color)}" class="bz-plabel"${it.p.border ? ` data-border="${it.p.border}"` : ''} filter="url(#bz-neu)"/>${it.nameLines.map((ln, k) => `<text x="${noSub ? ex - it.labelW / 2 + NO_W + 32 : ex}" y="${ty0 + k * LINE_H}" class="bz-prod-text${plain ? ' is-plain' : ''}" text-anchor="${noSub ? 'start' : 'middle'}" dominant-baseline="central">${esc(ln)}</text>`).join('')}${noSub ? numberCell(it.p.no, ex - it.labelW / 2, boxY, it.labelH) : ''}${badge(it.p.border, ex - it.labelW / 2 + 4, boxY - 3)}${noSub && it.p.detail ? note(ex + it.labelW / 2 - 10, boxY + it.labelH - 4) : ''}`);
       parts.push(`<g class="bz-prod"${prodAttr(it.p)}>${g.join('')}</g>`);
     });
   });
@@ -313,7 +313,8 @@ function renderBusiness(wb, info, label, ctx = {}) {
               <h3 class="kb-col-head">${info['열이름'] === '없음' ? '' : `<span class="kb-col-name">${escapeHtml(c)}</span>`}${useProd ? '' : `<span class="kb-count">${mine.length}</span>`}${useProd && info['제품이름'] ? `<button type="button" class="kb-add-prod">+ ${escapeHtml(prodLabel)}</button>` : ''}</h3>
               <ul class="kb-list kb-loose" data-product="" aria-label="${escapeHtml(c)} 제품 없는 Action">${mine.filter((x) => !x.product).map(cardLi).join('')}</ul>
               ${useProd ? `<div class="kb-prods">${prods.map((p) => `
-                <section class="kb-prod" data-product="${escapeHtml(p.name)}"${p.border ? ` data-border="${p.border}"` : ''}${noSub ? ` data-detail="${detailAttr(p.detail)}"` : ''}${pcol(p)}>
+                <section class="kb-prod" data-product="${escapeHtml(p.name)}"${p.border ? ` data-border="${p.border}"` : ''}${p.important ? ' data-important="1"' : ''}${noSub ? ` data-detail="${detailAttr(p.detail)}"` : ''}${pcol(p)}>
+                  <span class="kb-badges">${String(p.border || '').split(' ').filter((v) => BADGE[v]).map((v) => `<i data-b="${v}">${BADGE[v]}</i>`).join('')}</span>
                   <div class="kb-prod-head"><span class="kb-prod-name">${escapeHtml(p.name)}</span><span class="kb-pcount" title="Action 개수">${mine.filter((x) => x.product === p.name).length}</span><button type="button" class="kb-prod-del" aria-label="제품 삭제">×</button></div>
                   <ul class="kb-list" data-product="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} Action">${mine.filter((x) => x.product === p.name).map(cardLi).join('')}</ul>
                   <button type="button" class="kb-add">+ Action</button>
@@ -347,7 +348,8 @@ function renderBusiness(wb, info, label, ctx = {}) {
               <h3 id="kb-dlg-title" class="kb-dlg-title">Action 더하기</h3>
               <label><span class="kb-dlg-label">내용</span><input type="text" name="text" maxlength="${BZ.MAX_CARD}" data-max-card="${BZ.MAX_CARD}" data-max-prod="${BZ.MAX_PROD}" required autocomplete="off"></label>
               <label class="kb-dlg-detail"><span>${noSub ? '내용 (마크다운)' : '상세 내용'} (${BZ.MAX_DETAIL}자까지)</span><textarea name="detail" rows="8" maxlength="${BZ.MAX_DETAIL}"${noSub ? ' placeholder="# 제목&#10;- 목록 **굵게** *기울임*&#10;[링크](https://example.com)"' : ''}></textarea></label>
-              <fieldset class="kb-dlg-border"><legend>담당</legend><label class="kb-bopt kb-bopt-none"><input type="radio" name="border" value="" checked><span>없음</span></label><label class="kb-bopt kb-bopt-red"><input type="radio" name="border" value="red"><span>전략</span></label><label class="kb-bopt kb-bopt-blue"><input type="radio" name="border" value="blue"><span>사업</span></label><label class="kb-bopt kb-bopt-gray"><input type="radio" name="border" value="gray"><span>관리</span></label></fieldset>
+              <fieldset class="kb-dlg-border"><legend>담당 (3개까지 · 누른 순서대로 표시)</legend><label class="kb-bopt kb-bopt-red"><input type="checkbox" name="border" value="red"><span>전략</span><b class="kb-bn"></b></label><label class="kb-bopt kb-bopt-blue"><input type="checkbox" name="border" value="blue"><span>사업</span><b class="kb-bn"></b></label><label class="kb-bopt kb-bopt-gray"><input type="checkbox" name="border" value="gray"><span>관리</span><b class="kb-bn"></b></label></fieldset>
+              <label class="kb-dlg-important"><input type="checkbox" name="important" role="switch"><span class="kb-switch" aria-hidden="true"></span><span>중요 표시</span></label>
               <div class="kb-dlg-actions"><button type="button" class="kb-dlg-add" hidden>+ Action</button><button type="button" class="kb-cancel">취소</button><button type="submit" class="kb-ok" value="ok">더하기</button></div>
             </form>
           </dialog>
@@ -371,12 +373,13 @@ export async function saveBusinessKanban(pageId, input = {}) {
   if (list.length > BZ.MAX_CARDS) throw new Error(`Action은 ${BZ.MAX_CARDS}개까지입니다.`);
   const plist = Array.isArray(input.products) ? input.products : [];
   if (plist.length > BZ.MAX_PRODS) throw new Error(`제품은 ${BZ.MAX_PRODS}개까지입니다.`);
-  const prods = plist.map((p) => ({ col: String(p?.col ?? ''), name: String(p?.name ?? '').replace(/\s+/g, ' ').trim(), detail: String(p?.detail ?? '').replace(/\r\n?/g, '\n').trim(), border: String(p?.border ?? '') }));
+  const prods = plist.map((p) => ({ col: String(p?.col ?? ''), name: String(p?.name ?? '').replace(/\s+/g, ' ').trim(), detail: String(p?.detail ?? '').replace(/\r\n?/g, '\n').trim(), border: String(p?.border ?? '').split(/[\s,]+/).filter(Boolean).join(' '), important: p?.important === true }));
   for (const p of prods) {
     if (p.detail.length > BZ.MAX_DETAIL) throw new Error(`내용은 ${BZ.MAX_DETAIL}자까지입니다.`);
     if (!cols.includes(p.col)) throw new Error(`열 "${p.col}"을(를) 모릅니다.`);
     if (!p.name) throw new Error('제품 이름이 비어 있습니다.');
-    if (p.border && !Object.values(BORDER_NAMES).includes(p.border)) throw new Error('테두리는 붉은색·파란색·회색 중 하나여야 합니다.');
+    const bl = p.border ? p.border.split(' ') : [];
+    if (bl.some((v) => !Object.values(BORDER_NAMES).includes(v)) || bl.length > 3 || new Set(bl).size !== bl.length) throw new Error('담당은 전략·사업·관리 중 서로 다른 것을 3개까지 고를 수 있습니다.');
     if ([...p.name].length > BZ.MAX_PROD) throw new Error(`제품 이름은 ${BZ.MAX_PROD}자까지입니다.`);
     if (prods.filter((q) => q.col === p.col && q.name === p.name).length > 1) throw new Error(`같은 열에 제품 "${p.name}"이(가) 두 번 있습니다.`);
   }
@@ -391,7 +394,7 @@ export async function saveBusinessKanban(pageId, input = {}) {
   }
   if (!Array.isArray(db['칸반'])) throw new Error(`${label}에 "칸반" 표가 없습니다.`);
   const bkor = Object.fromEntries(Object.entries(BORDER_NAMES).map(([k, v]) => [v, k]));
-  db['제품'] = prods.map((p) => ({ 열: p.col, 제품: p.name, ...(p.detail ? { 설명: p.detail } : {}), ...(p.border ? { 테두리: bkor[p.border] } : {}) }));
+  db['제품'] = prods.map((p) => ({ 열: p.col, 제품: p.name, ...(p.detail ? { 설명: p.detail } : {}), ...(p.border ? { 테두리: p.border.split(' ').map((v) => bkor[v]).join(',') } : {}), ...(p.important ? { 중요: '예' } : {}) }));
   db['칸반'] = clean.map((c) => ({ 열: c.col, ...(c.product ? { 제품: c.product } : {}), 카드: c.text, ...(c.detail ? { 설명: c.detail } : {}), ...(c.border ? { 테두리: bkor[c.border] } : {}) }));
   backupFile(file, `page-${pageId}`);
   writeJsonFile(file, db);
