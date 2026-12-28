@@ -179,6 +179,24 @@
     const mark = /^\d+$/.test(m[2]) ? (Number(m[2]) + 1) + m[3] : m[2];
     detailBox.setRangeText('\n' + m[1] + mark + ' ', st, en, 'end');
   });
+  // Ctrl+B: 고른 글자를 *굵게* 로 감싼다 (이미 감싸져 있으면 풀고, 고른 글자가 없으면 ** 를 넣고 그 사이에 커서를 둔다)
+  detailBox.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'b' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    const v = detailBox.value, st = detailBox.selectionStart, en = detailBox.selectionEnd;
+    const sel = v.slice(st, en);
+    if (sel.length > 1 && sel.startsWith('*') && sel.endsWith('*')) { // 고른 범위에 * 가 포함된 경우
+      detailBox.setRangeText(sel.slice(1, -1), st, en, 'select');
+    } else if (st > 0 && v[st - 1] === '*' && v[en] === '*' && sel) { // * 바로 안쪽만 고른 경우
+      detailBox.setRangeText(sel, st - 1, en + 1, 'select');
+    } else if (sel) {
+      detailBox.setRangeText('*' + sel + '*', st, en, 'preserve');
+      detailBox.setSelectionRange(st + 1, en + 1);
+    } else {
+      detailBox.setRangeText('**', st, en, 'end');
+      detailBox.setSelectionRange(st + 1, st + 1);
+    }
+  });
   detailBox.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { tabFree = true; return; }
     if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) { tabFree = false; return; }
