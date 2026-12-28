@@ -301,7 +301,7 @@ img { max-width: 100%; }
 /* ───── 사업(business) 페이지: 피시본 그림 + 칸반 보드 (2026-12-14) ───── */
 .bz-fish-wrap { overflow-x: hidden; padding: 24px 28px 20px; background: #e8edf3; -webkit-overflow-scrolling: touch; }
 .bz-fish-wrap:focus-visible { outline: 2px solid #3b5fa8; outline-offset: -2px; }
-.bz-fish { display: block; width: 100%; height: auto; max-width: 100%; overflow: visible; } /* 좌우 스크롤 없이 칸 폭에 맞춰 줄여 보인다 */
+.bz-fish { display: block; width: auto; height: auto; max-width: 100%; overflow: visible; } /* 좌우 스크롤 없이 칸 폭에 맞춰 줄여 보이되, 그림이 작으면(Mission이 적으면) 원래 크기보다 키우지 않는다 */
 .bz-spine { fill: #c5d3ea; stroke: #c5d3ea; stroke-width: 8; stroke-linejoin: round; }
 .bz-circle { fill: #fff; }
 .bz-col { fill: #3b4a63; font-size: 18px; font-weight: 800; }
