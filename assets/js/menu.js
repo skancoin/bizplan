@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
   const sidebar = document.querySelector('.sidebar');
   if (!root.classList.contains('is-local-edit') || !sidebar) return;
+  if (document.querySelector('.home')) return; // Dashboard(첫 화면)에는 편집/일반 모드 버튼을 두지 않는다
   const admin = root.classList.contains('is-admin');
   const btn = document.createElement('button');
   btn.type = 'button';
