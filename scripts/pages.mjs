@@ -59,7 +59,7 @@ const pendingSection = (title, key) => `
 const BORDER_NAMES = { 붉은색: 'red', 파란색: 'blue', 회색: 'gray' }; // 칸반 표 "테두리" 칸의 값 → 화면용 이름
 const BADGE = { red: '전', blue: '사', gray: '관' }; // 테두리 색을 고르면 Action 좌측 상단에 원 안의 글자로도 표시한다
 const detailAttr = (t) => escapeHtml(t).replace(/\n/g, '&#10;'); // Action 상세 내용을 속성에 넣을 때 줄바꿈을 지킨다
-const BZ = { MAX_DETAIL: 2000, MAX_CARD: 80, MAX_CARDS: 300, MAX_PROD: 30, MAX_PRODS: 60, SHOW: 13, BAR: 28, BONE: 90, STEP: 110, BOX_H: 38, SUB_H: 32, ROW: 46, PAD: 56, PER_ROW: 8, COLORS: ['#2f5597', '#0F9D8A', '#7C5CD6'],
+const BZ = { MAX_DETAIL: 2000, MAX_CARD: 80, MAX_CARDS: 300, MAX_PROD: 30, MAX_PRODS: 60, SHOW: 13, BAR: 28, BONE: 90, STEP: 110, BOX_H: 38, SUB_H: 32, ROW: 46, PAD: 56, PER_ROW: 12, COLORS: ['#2f5597', '#0F9D8A', '#7C5CD6'],
   PROD_COLORS: ['#2f5597', '#0F9D8A', '#7C5CD6', '#E07B39', '#C2417C', '#3A9BD5', '#8A9A1F', '#B8453B'] }; // PROD_COLORS: 페이지에 "제품색: 제품별"이 있으면 제품마다(페이지 안 순서대로) 다른 색
 
 function readBusiness(wb, label) {
@@ -165,7 +165,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
   // Action 상자는 누르면 상세 내용 창이 열린다 (assets/js/menu.js)
   const openAttr = (c) => ` tabindex="0" role="button" data-title="${esc(c.text)}" data-detail="${detailAttr(c.detail)}"`;
   // Mission 이름은 "…"로 줄이지 않고 여러 줄로 나눠 쓴다 (한 줄 12자 안팎, 띄어쓰기에서 먼저 끊는다)
-  const wrapName = (t, max = 12) => {
+  const wrapName = (t, max = noSub ? 8 : 12) => { // Mission 페이지는 상자를 좁고 높게: 한 줄 8자 안팎
     const lines = [];
     let cur = '';
     for (const word of t.split(/\s+/).filter(Boolean)) {
@@ -190,7 +190,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
   const textW = (l) => [...l].reduce((w, ch) => w + (/[ㄱ-힝]/.test(ch) ? 17 : 10), 0);
   const sized = noSub ? (row?.all ?? products).map((p) => wrapName(p.name)) : [];
   const sameW = sized.length ? Math.max(...sized.flat().map(textW)) + NO_W + 56 : 0;
-  const sameH = sized.length ? BZ.BOX_H + (Math.max(...sized.map((ls) => ls.length)) - 1) * LINE_H : 0;
+  const sameH = sized.length ? BZ.BOX_H + 16 + (Math.max(...sized.map((ls) => ls.length)) - 1) * LINE_H : 0; // +16: 높이를 더 키운다
   const labelH = (p) => sameH || BZ.BOX_H + (wrapName(p.name).length - 1) * LINE_H;
   const actsOf = (p) => (noSub ? [] : allActs(p));
   const prodAttr = (p) => (noSub ? ` tabindex="0" role="button" data-title="${esc(shownName(p))}" data-detail="${detailAttr(p.detail)}"` : '') + (p.important ? ' data-important="1"' : ''); // 중요 Mission은 안쪽을 옅은 붉은색으로
@@ -214,7 +214,7 @@ function bzFishbone(cols, cards, products = [], byProduct = false, alt = false, 
     let lastBx = x - 40; // 앞 가시의 위치: 다음 가시는 위·아래 번갈아 이보다 오른쪽에 붙어 지그재그가 된다
     const cur = [x + 30, x + 30]; // 위·아래 줄에서 다음 가시가 놓일 수 있는 가장 왼쪽 자리
     items.forEach((it, i) => {
-      it.lane = noSub ? (i < Math.ceil(items.length / 2) ? 0 : 1) : i % 2; // 0 = 위, 1 = 아래 (잔가시 없음: 등뼈 위를 먼저 다 채우고 아래를 채운다)
+      it.lane = noSub ? (i < (cols.length === 1 ? Math.max(6, Math.ceil(items.length / 2)) : Math.ceil(items.length / 2)) ? 0 : 1) : i % 2; // 0 = 위, 1 = 아래 (잔가시 없음: 등뼈 위를 먼저 다 채우고 아래를 채운다. 열이 하나면 위 6개를 채운 뒤 아래 6개)
       let L, R;
       if (it.kind === 'card') {
         const w = boxW(it.c.text);
